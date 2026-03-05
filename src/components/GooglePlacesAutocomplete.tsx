@@ -6,6 +6,8 @@ interface AutocompleteSuggestion {
   placeId: string;
   description: string;
   mainText: string;
+  lat?: number;
+  lon?: number;
 }
 
 interface GooglePlacesAutocompleteProps {
@@ -23,6 +25,33 @@ interface GooglePlacesAutocompleteProps {
   onDistanceCalculated?: (distance: number, fee: number, duration: number) => void;
 }
 
+// Localização do restaurante (substitua pelas coordenadas reais)
+const RESTAURANT_LOCATION = {
+  lat: -27.5975, // Brusque, SC
+  lng: -48.9399,
+};
+
+// Calcular distância entre dois pontos (fórmula de Haversine)
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371; // Raio da Terra em km
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
+// Calcular taxa de entrega baseada na distância
+function calculateDeliveryFee(distanceKm: number): number {
+  const baseFee = 5.0;
+  const perKm = 2.0;
+  if (distanceKm <= 3) return baseFee;
+  return parseFloat((baseFee + (distanceKm - 3) * perKm).toFixed(2));
+}
+
 export const GooglePlacesAutocomplete = ({
   onAddressSelect,
   onAddressComplete,
@@ -35,7 +64,7 @@ export const GooglePlacesAutocomplete = ({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const debounceTimer = useRef<NodeJS.Timeout>();
 
-  // Detectar localização do usuário via GPS
+  // Detectar localização do usuário via GPS + OpenStreetMap (GRATUITO)
   const handleUseMyLocation = async () => {
     if (!navigator.geolocation) {
       toast.error("Geolocalização não suportada no seu navegador");
@@ -48,49 +77,68 @@ export const GooglePlacesAutocomplete = ({
         const { latitude, longitude } = position.coords;
         
         try {
-          // Chamar reverse geocoding
+          // Usar OpenStreetMap Nominatim (gratuito) para reverse geocoding
           const response = await fetch(
-            `http://localhost:3001/api/delivery/reverse-geocode?lat=${latitude}&lng=${longitude}`
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1`,
+            {
+              headers: {
+                'User-Agent': 'HanaNoriDelivery/1.0' // Obrigatório para OSM
+              }
+            }
           );
           
           if (!response.ok) throw new Error("Erro ao encontrar endereço");
           
           const data = await response.json();
+          const address = data.address || {};
           
-          // Preencher os campos automaticamente
-          setInput(data.fullAddress);
+          // Extrair componentes do endereço
+          const street = address.road || address.street || "";
+          const number = address.house_number || "";
+          const neighborhood = address.suburb || address.neighbourhood || address.quarter || "";
+          const city = address.city || address.town || address.village || "";
+          const state = address.state || "";
+          const zipCode = address.postcode || "";
+          
+          const fullAddress = data.display_name || "";
+          setInput(fullAddress);
           
           // Callback com endereço completo
           if (onAddressComplete) {
             onAddressComplete({
-              street: data.street || "",
-              number: data.number || "",
-              neighborhood: data.neighborhood || "",
-              city: data.city || "",
-              state: data.state || "",
-              zipCode: data.zipCode || "",
+              street,
+              number,
+              neighborhood,
+              city,
+              state,
+              zipCode,
               lat: latitude,
               lng: longitude,
             });
           }
           
-          // Callback com endereço simples
-          onAddressSelect(data.fullAddress);
+          onAddressSelect(fullAddress);
           
-          // Calcular distância
+          // Calcular distância usando fórmula de Haversine (sem API)
           if (onDistanceCalculated) {
-            try {
-              const distResponse = await fetch(
-                `http://localhost:3001/api/delivery/distance?address=${encodeURIComponent(data.fullAddress)}`
-              );
-              if (distResponse.ok) {
-                const distData = await distResponse.json();
-                onDistanceCalculated(distData.distance, distData.deliveryFee, distData.duration);
-                toast.success(`📍 Localização usada!\nEntrega: R$${distData.deliveryFee.toFixed(2)} (${distData.distance}km)`);
-              }
-            } catch (error) {
-              console.error("Erro ao calcular distância:", error);
+            const distance = calculateDistance(
+              RESTAURANT_LOCATION.lat,
+              RESTAURANT_LOCATION.lng,
+              latitude,
+              longitude
+            );
+            
+            if (distance > 15) {
+              toast.error("Endereço fora da área de entrega (max 15km)");
+              setLocating(false);
+              return;
             }
+            
+            const fee = calculateDeliveryFee(distance);
+            const duration = Math.ceil(distance * 4); // ~4 min por km
+            
+            onDistanceCalculated(parseFloat(distance.toFixed(2)), fee, duration);
+            toast.success(`📍 Localização usada!\nEntrega: R$${fee.toFixed(2)} (${distance.toFixed(1)}km)`);
           }
           
           setShowSuggestions(false);
@@ -114,6 +162,7 @@ export const GooglePlacesAutocomplete = ({
     );
   };
 
+  // Autocomplete usando OpenStreetMap Nominatim (GRATUITO)
   useEffect(() => {
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
 
@@ -125,49 +174,70 @@ export const GooglePlacesAutocomplete = ({
     setLoading(true);
     debounceTimer.current = setTimeout(async () => {
       try {
+        // Buscar endereços no Brasil usando Nominatim
         const response = await fetch(
-          `/api/delivery/autocomplete?input=${encodeURIComponent(input)}`
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(input)}&countrycodes=br&addressdetails=1&limit=5`,
+          {
+            headers: {
+              'User-Agent': 'HanaNoriDelivery/1.0'
+            }
+          }
         );
+        
         if (!response.ok) throw new Error("Erro ao buscar sugestões");
 
         const data = await response.json();
-        setSuggestions(data.suggestions || []);
+        const results = data.map((item: any) => ({
+          placeId: item.place_id.toString(),
+          description: item.display_name,
+          mainText: item.address?.road || item.address?.city || item.name || item.display_name.split(',')[0],
+          lat: parseFloat(item.lat),
+          lon: parseFloat(item.lon),
+        }));
+        
+        setSuggestions(results);
         setShowSuggestions(true);
       } catch (error) {
         console.error("Erro ao buscar autocomplete:", error);
-        toast.error("Erro ao buscar endereços");
+        setSuggestions([]);
       } finally {
         setLoading(false);
       }
-    }, 300);
+    }, 500); // 500ms de debounce
 
     return () => {
       if (debounceTimer.current) clearTimeout(debounceTimer.current);
     };
   }, [input]);
 
-  const handleSelectAddress = async (address: string) => {
-    setInput(address);
+  const handleSelectAddress = async (suggestion: AutocompleteSuggestion) => {
+    setInput(suggestion.description);
     setShowSuggestions(false);
-    onAddressSelect(address);
+    onAddressSelect(suggestion.description);
 
-    // Calcular distância
-    if (onDistanceCalculated) {
+    // Calcular distância usando as coordenadas do resultado
+    if (onDistanceCalculated && suggestion.lat && suggestion.lon) {
       try {
-        setLoading(true);
-        const response = await fetch(
-          `/api/delivery/distance?address=${encodeURIComponent(address)}`
+        const distance = calculateDistance(
+          RESTAURANT_LOCATION.lat,
+          RESTAURANT_LOCATION.lng,
+          suggestion.lat,
+          suggestion.lon
         );
-        if (!response.ok) throw new Error("Erro ao calcular distância");
-
-        const data = await response.json();
-        onDistanceCalculated(data.distance, data.deliveryFee, data.duration);
-        toast.success(`Entrega: R$${data.deliveryFee.toFixed(2)} (${data.distance}km)`);
+        
+        if (distance > 15) {
+          toast.error("Endereço fora da área de entrega (max 15km)");
+          return;
+        }
+        
+        const fee = calculateDeliveryFee(distance);
+        const duration = Math.ceil(distance * 4); // ~4 min por km
+        
+        onDistanceCalculated(parseFloat(distance.toFixed(2)), fee, duration);
+        toast.success(`Entrega: R$${fee.toFixed(2)} (${distance.toFixed(1)}km)`);
       } catch (error) {
         console.error("Erro ao calcular distância:", error);
-        toast.error(error instanceof Error ? error.message : "Erro ao calcular distância");
-      } finally {
-        setLoading(false);
+        toast.error("Erro ao calcular distância");
       }
     }
   };
@@ -206,7 +276,7 @@ export const GooglePlacesAutocomplete = ({
           {suggestions.map((suggestion) => (
             <button
               key={suggestion.placeId}
-              onClick={() => handleSelectAddress(suggestion.description)}
+              onClick={() => handleSelectAddress(suggestion)}
               className="w-full text-left px-4 py-3 hover:bg-muted transition-colors border-b border-border/50 last:border-b-0"
             >
               <div className="font-medium text-sm">{suggestion.mainText}</div>
