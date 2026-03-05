@@ -29,7 +29,7 @@ const Index = () => {
           transition={{ delay: 0.3, duration: 0.6 }} />
         
 
-        <h1 className="font-display text-5xl font-bold tracking-wide text-gradient-gold md:text-5xl">
+        <h1 className="font-display text-5xl font-bold tracking-wide text-gradient-gold md:text-4xl">
           HANA NORI
         </h1>
 
