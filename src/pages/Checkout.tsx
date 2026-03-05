@@ -22,13 +22,15 @@ const Checkout = () => {
   const [form, setForm] = useState({
     name: "", phone: "", street: "", number: "", neighborhood: "", complement: "",
   });
+  const [locating, setLocating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [currentDeliveryFee, setCurrentDeliveryFee] = useState(deliveryFee);
 
   const update = (field: string, value: string) => setForm(prev => ({ ...prev, [field]: value }));
 
   const handleAddressSelect = (address: string) => {
-    // Endereço selecionado do autocomplete
+    setLocating(true);
+    setLocating(false);
   };
 
   const handleAddressComplete = (data: {
@@ -103,7 +105,35 @@ const Checkout = () => {
     } finally {
       setSubmitting(false);
     }
-  };GooglePlacesAutocomplete 
+  };
+
+  const discountAmount = (subtotal * discount) / 100;
+
+  if (items.length === 0) {
+    navigate("/cardapio");
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen bg-background pb-8">
+      <div className="sticky top-0 z-40 flex items-center gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur-md">
+        <button onClick={() => navigate("/carrinho")} className="text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <h1 className="font-display text-lg font-semibold">Checkout</h1>
+      </div>
+
+      <div className="container max-w-2xl px-4 pt-4 space-y-6">
+        {/* Address */}
+        <section className="space-y-3">
+          <h2 className="font-display text-base font-semibold text-secondary">Endereço de entrega</h2>
+          <div className="grid gap-3">
+            <input placeholder="Nome *" value={form.name} onChange={e => update("name", e.target.value)}
+              className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
+            <input placeholder="Telefone *" value={form.phone} onChange={e => update("phone", e.target.value)}
+              className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
+            
+            <GooglePlacesAutocomplete 
               onAddressSelect={handleAddressSelect}
               onAddressComplete={handleAddressComplete}
               onDistanceCalculated={onDistanceCalculated}
@@ -118,35 +148,7 @@ const Checkout = () => {
             <input placeholder="Bairro *" value={form.neighborhood} onChange={e => update("neighborhood", e.target.value)}
               className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
             <input placeholder="Complemento" value={form.complement} onChange={e => update("complement", e.target.value)}
-              className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" /
-        <h1 className="font-display text-lg font-semibold">Checkout</h1>
-      </div>
-
-      <div className="container max-w-2xl px-4 pt-4 space-y-6">
-        {/* Address */}
-        <section className="space-y-3">
-          <h2 className="font-display text-base font-semibold text-secondary">Endereço de entrega</h2>
-          <div className="grid gap-3">
-            <input placeholder="Nome *" value={form.name} onChange={e => update("name", e.target.value)}
               className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
-            <input placeholder="Telefone *" value={form.phone} onChange={e => update("phone", e.target.value)}
-              className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
-            
-            <div className="grid grid-cols-3 gap-3">
-              <input placeholder="Rua *" value={form.street} onChange={e => update("street", e.target.value)}
-                className="col-span-2 rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
-              <input placeholder="Nº *" value={form.number} onChange={e => update("number", e.target.value)}
-                className="rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
-            </div>
-            <input placeholder="Bairro *" value={form.neighborhood} onChange={e => update("neighborhood", e.target.value)}
-              className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
-            <input placeholder="Complemento" value={form.complement} onChange={e => update("complement", e.target.value)}
-              className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
-            
-            <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/50 rounded-lg p-3 border border-border/50">
-              <span className="text-primary">ℹ️</span>
-              <span>Taxa de entrega: <strong className="text-foreground">R$ {currentDeliveryFee.toFixed(2)}</strong></span>
-            </div>
           </div>
         </section>
 
