@@ -10,19 +10,23 @@ interface AutocompleteSuggestion {
 
 interface GooglePlacesAutocompleteProps {
   onAddressSelect: (address: string) => void;
-  onDistanceCalculated?: (distance: number, fee: number, duration: number) => void;
-  onAddressDetails?: (details: {
+  onAddressComplete?: (data: {
     street: string;
     number: string;
     neighborhood: string;
-    complement: string;
+    city: string;
+    state: string;
+    zipCode: string;
+    lat: number;
+    lng: number;
   }) => void;
+  onDistanceCalculated?: (distance: number, fee: number, duration: number) => void;
 }
 
 export const GooglePlacesAutocomplete = ({
   onAddressSelect,
+  onAddressComplete,
   onDistanceCalculated,
-  onAddressDetails,
 }: GooglePlacesAutocompleteProps) => {
   const [input, setInput] = useState("");
   const [suggestions, setSuggestions] = useState<AutocompleteSuggestion[]>([]);
@@ -30,6 +34,85 @@ export const GooglePlacesAutocomplete = ({
   const [locating, setLocating] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const debounceTimer = useRef<NodeJS.Timeout>();
+
+  // Detectar localização do usuário via GPS
+  const handleUseMyLocation = async () => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocalização não suportada no seu navegador");
+      return;
+    }
+
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        
+        try {
+          // Chamar reverse geocoding
+          const response = await fetch(
+            `http://localhost:3001/api/delivery/reverse-geocode?lat=${latitude}&lng=${longitude}`
+          );
+          
+          if (!response.ok) throw new Error("Erro ao encontrar endereço");
+          
+          const data = await response.json();
+          
+          // Preencher os campos automaticamente
+          setInput(data.fullAddress);
+          
+          // Callback com endereço completo
+          if (onAddressComplete) {
+            onAddressComplete({
+              street: data.street || "",
+              number: data.number || "",
+              neighborhood: data.neighborhood || "",
+              city: data.city || "",
+              state: data.state || "",
+              zipCode: data.zipCode || "",
+              lat: latitude,
+              lng: longitude,
+            });
+          }
+          
+          // Callback com endereço simples
+          onAddressSelect(data.fullAddress);
+          
+          // Calcular distância
+          if (onDistanceCalculated) {
+            try {
+              const distResponse = await fetch(
+                `http://localhost:3001/api/delivery/distance?address=${encodeURIComponent(data.fullAddress)}`
+              );
+              if (distResponse.ok) {
+                const distData = await distResponse.json();
+                onDistanceCalculated(distData.distance, distData.deliveryFee, distData.duration);
+                toast.success(`📍 Localização usada!\nEntrega: R$${distData.deliveryFee.toFixed(2)} (${distData.distance}km)`);
+              }
+            } catch (error) {
+              console.error("Erro ao calcular distância:", error);
+            }
+          }
+          
+          setShowSuggestions(false);
+        } catch (error) {
+          console.error("Erro ao fazer reverse geocoding:", error);
+          toast.error("Erro ao identificar seu endereço. Tente novamente.");
+        } finally {
+          setLocating(false);
+        }
+      },
+      (error) => {
+        setLocating(false);
+        console.error("Erro de geolocalização:", error);
+        
+        if (error.code === error.PERMISSION_DENIED) {
+          toast.error("Permita acesso à sua localização nas configurações do navegador");
+        } else {
+          toast.error("Erro ao obter sua localização. Tente novamente.");
+        }
+      }
+    );
+  };
 
   useEffect(() => {
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
@@ -43,7 +126,7 @@ export const GooglePlacesAutocomplete = ({
     debounceTimer.current = setTimeout(async () => {
       try {
         const response = await fetch(
-          `http://localhost:3001/api/delivery/autocomplete?input=${encodeURIComponent(input)}`
+          `/api/delivery/autocomplete?input=${encodeURIComponent(input)}`
         );
         if (!response.ok) throw new Error("Erro ao buscar sugestões");
 
@@ -68,23 +151,17 @@ export const GooglePlacesAutocomplete = ({
     setShowSuggestions(false);
     onAddressSelect(address);
 
-    // Calcular distância e detalhes do endereço
+    // Calcular distância
     if (onDistanceCalculated) {
       try {
         setLoading(true);
         const response = await fetch(
-          `http://localhost:3001/api/delivery/distance?address=${encodeURIComponent(address)}`
+          `/api/delivery/distance?address=${encodeURIComponent(address)}`
         );
         if (!response.ok) throw new Error("Erro ao calcular distância");
 
         const data = await response.json();
         onDistanceCalculated(data.distance, data.deliveryFee, data.duration);
-        
-        // Preencher detalhes do endereço automaticamente
-        if (onAddressDetails && data.addressDetails) {
-          onAddressDetails(data.addressDetails);
-        }
-        
         toast.success(`Entrega: R$${data.deliveryFee.toFixed(2)} (${data.distance}km)`);
       } catch (error) {
         console.error("Erro ao calcular distância:", error);
@@ -95,65 +172,8 @@ export const GooglePlacesAutocomplete = ({
     }
   };
 
-  // Handle "Usar Minha Localização"
-  const handleUseMyLocation = async () => {
-    if (!navigator.geolocation) {
-      toast.error("Geolocalização não suportada neste navegador");
-      return;
-    }
-
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const { latitude, longitude } = position.coords;
-        
-        try {
-          // Enviar coordenadas para o backend fazer reverse geocoding
-          const response = await fetch(
-            `http://localhost:3001/api/delivery/reverse-geocode?lat=${latitude}&lng=${longitude}`
-          );
-
-          if (!response.ok) throw new Error("Erro ao encontrar endereço");
-
-          const data = await response.json();
-          const fullAddress = data.address;
-
-          setInput(fullAddress);
-          setShowSuggestions(false);
-          onAddressSelect(fullAddress);
-
-          // Preencher detalhes do endereço
-          if (onAddressDetails && data.addressDetails) {
-            onAddressDetails(data.addressDetails);
-          }
-
-          // Calcular distância
-          if (onDistanceCalculated) {
-            onDistanceCalculated(
-              data.distance,
-              data.deliveryFee,
-              data.duration
-            );
-          }
-
-          toast.success(`📍 Localização obtida! Entrega: R$${data.deliveryFee.toFixed(2)}`);
-        } catch (error) {
-          console.error("Erro ao processar localização:", error);
-          toast.error("Erro ao processar sua localização");
-        } finally {
-          setLocating(false);
-        }
-      },
-      (error) => {
-        console.error("Erro ao obter geolocalização:", error);
-        toast.error("Ative a localização para usar esta funcionalidade");
-        setLocating(false);
-      }
-    );
-  };
-
   return (
-    <div className="w-full space-y-2">
+    <div className="relative w-full space-y-2">
       <div className="flex gap-2">
         <div className="relative flex-1">
           <MapPin className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
@@ -171,18 +191,13 @@ export const GooglePlacesAutocomplete = ({
         </div>
         
         <button
-          type="button"
           onClick={handleUseMyLocation}
           disabled={locating}
-          className="flex items-center gap-2 px-4 py-3 rounded-lg bg-blue-50 text-blue-600 border border-blue-200 hover:bg-blue-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium text-sm"
+          className="px-4 py-3 rounded-lg border border-border bg-muted hover:bg-primary/10 hover:border-primary transition-colors disabled:opacity-50 flex items-center gap-2 text-sm font-medium"
+          title="Usar sua localização atual"
         >
-          {locating ? (
-            <Loader className="h-4 w-4 animate-spin" />
-          ) : (
-            <Navigation className="h-4 w-4" />
-          )}
-          <span className="hidden sm:inline">Minha Localização</span>
-          <span className="sm:hidden">📍</span>
+          <Navigation className={`h-4 w-4 ${locating ? "animate-spin" : ""}`} />
+          <span className="hidden sm:inline">Localização</span>
         </button>
       </div>
 

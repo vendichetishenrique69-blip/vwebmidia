@@ -30,22 +30,25 @@ const Checkout = () => {
 
   const handleAddressSelect = (address: string) => {
     setLocating(true);
-    // Endereço foi selecionado, distância será calculada automaticamente no componente
     setLocating(false);
   };
 
-  const handleAddressDetails = (details: {
+  const handleAddressComplete = (data: {
     street: string;
     number: string;
     neighborhood: string;
-    complement: string;
+    city: string;
+    state: string;
+    zipCode: string;
+    lat: number;
+    lng: number;
   }) => {
+    // Preencher os campos automaticamente
     setForm(prev => ({
       ...prev,
-      street: details.street || prev.street,
-      number: details.number || prev.number,
-      neighborhood: details.neighborhood || prev.neighborhood,
-      complement: details.complement || prev.complement,
+      street: data.street,
+      number: data.number,
+      neighborhood: data.neighborhood,
     }));
   };
 
@@ -132,8 +135,8 @@ const Checkout = () => {
             
             <GooglePlacesAutocomplete 
               onAddressSelect={handleAddressSelect}
+              onAddressComplete={handleAddressComplete}
               onDistanceCalculated={onDistanceCalculated}
-              onAddressDetails={handleAddressDetails}
             />
 
             <div className="grid grid-cols-3 gap-3">

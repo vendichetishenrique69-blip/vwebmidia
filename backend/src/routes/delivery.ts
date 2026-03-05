@@ -3,8 +3,7 @@ import {
   getDistanceFromAddress,
   getAutocompleteAddress,
   calculateDeliveryFeeFromDistance,
-  reverseGeocode,
-  parseAddressComponents,
+  getReverseGeocode,
 } from '../services/googlemaps';
 
 const router = Router();
@@ -20,53 +19,16 @@ router.get('/distance', async (req: Request, res: Response) => {
 
     const distance = await getDistanceFromAddress(address);
     const fee = calculateDeliveryFeeFromDistance(distance.distance);
-    const addressDetails = await parseAddressComponents(address);
 
     res.json({
       ...distance,
       deliveryFee: fee,
       estimatedTime: `${distance.duration} - ${distance.duration + 20} min`,
-      addressDetails,
     });
   } catch (error) {
     console.error('Erro ao calcular distância:', error);
     res.status(400).json({ 
       error: error instanceof Error ? error.message : 'Erro ao calcular distância' 
-    });
-  }
-});
-
-// GET /api/delivery/reverse-geocode?lat=...&lng=...
-router.get('/reverse-geocode', async (req: Request, res: Response) => {
-  try {
-    const { lat, lng } = req.query;
-
-    if (!lat || !lng || typeof lat !== 'string' || typeof lng !== 'string') {
-      return res.status(400).json({ error: 'Latitude e longitude são obrigatórias' });
-    }
-
-    const latitude = parseFloat(lat);
-    const longitude = parseFloat(lng);
-
-    if (isNaN(latitude) || isNaN(longitude)) {
-      return res.status(400).json({ error: 'Coordenadas inválidas' });
-    }
-
-    const result = await reverseGeocode(latitude, longitude);
-    const fee = calculateDeliveryFeeFromDistance(result.distance);
-
-    res.json({
-      address: result.address,
-      distance: result.distance,
-      duration: result.duration,
-      deliveryFee: fee,
-      addressDetails: result.addressDetails,
-      estimatedTime: `${result.duration} - ${result.duration + 20} min`,
-    });
-  } catch (error) {
-    console.error('Erro ao fazer reverse geocode:', error);
-    res.status(400).json({ 
-      error: error instanceof Error ? error.message : 'Erro ao processar localização' 
     });
   }
 });
@@ -86,6 +48,32 @@ router.get('/autocomplete', async (req: Request, res: Response) => {
     console.error('Erro ao buscar autocomplete:', error);
     res.status(500).json({ 
       error: error instanceof Error ? error.message : 'Erro ao buscar sugestões' 
+    });
+  }
+});
+
+// GET /api/delivery/reverse-geocode?lat=...&lng=...
+router.get('/reverse-geocode', async (req: Request, res: Response) => {
+  try {
+    const { lat, lng } = req.query;
+
+    if (!lat || !lng || typeof lat !== 'string' || typeof lng !== 'string') {
+      return res.status(400).json({ error: 'Latitude e longitude são obrigatórias' });
+    }
+
+    const latitude = parseFloat(lat);
+    const longitude = parseFloat(lng);
+
+    if (isNaN(latitude) || isNaN(longitude)) {
+      return res.status(400).json({ error: 'Latitude e longitude devem ser números válidos' });
+    }
+
+    const address = await getReverseGeocode(latitude, longitude);
+    res.json(address);
+  } catch (error) {
+    console.error('Erro ao fazer reverse geocode:', error);
+    res.status(400).json({ 
+      error: error instanceof Error ? error.message : 'Erro ao encontrar endereço' 
     });
   }
 });
