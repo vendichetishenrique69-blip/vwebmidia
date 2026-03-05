@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback } from "react";
 import type { Product, Extra, ProteinOption } from "@/data/menu";
+import { coupons } from "@/data/menu";
 
 export interface CartItem {
   id: string;
