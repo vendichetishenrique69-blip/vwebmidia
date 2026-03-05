@@ -1,6 +1,21 @@
+// Carregar variáveis de ambiente PRIMEIRO, antes de qualquer import
+import dotenv from 'dotenv';
+import path from 'path';
+
+// Configurar dotenv com caminho explícito
+const envPath = path.resolve(__dirname, '../.env');
+console.log('📝 Carregando .env de:', envPath);
+const result = dotenv.config({ path: envPath });
+
+if (result.error) {
+  console.error('❌ Erro ao carregar .env:', result.error);
+} else {
+  console.log('✅ Arquivo .env carregado com sucesso');
+  console.log('🔑 GOOGLE_MAPS_API_KEY:', process.env.GOOGLE_MAPS_API_KEY ? 'Configurada ✓' : 'NÃO ENCONTRADA ✗');
+}
+
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import { initDatabase } from './database/init';
 import productsRouter from './routes/products';
 import categoriesRouter from './routes/categories';
@@ -11,8 +26,6 @@ import paymentRouter from './routes/payment';
 import deliveryRouter from './routes/delivery';
 import authRouter from './routes/auth';
 import adminRouter from './routes/admin';
-
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3001;

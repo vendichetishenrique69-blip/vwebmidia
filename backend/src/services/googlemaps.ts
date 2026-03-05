@@ -1,6 +1,18 @@
 import axios from 'axios';
+import dotenv from 'dotenv';
+import path from 'path';
+
+// Garantir que o .env seja carregado
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const GOOGLE_MAPS_API_KEY = process.env.GOOGLE_MAPS_API_KEY || '';
+
+// Log para debug (remover em produção)
+if (!GOOGLE_MAPS_API_KEY) {
+  console.error('⚠️  GOOGLE_MAPS_API_KEY não está configurada!');
+} else {
+  console.log('✅ Google Maps API Key carregada');
+}
 
 export interface LocationCoords {
   lat: number;
@@ -21,6 +33,10 @@ const RESTAURANT_LOCATION: LocationCoords = {
 
 export async function getDistanceFromAddress(address: string): Promise<DeliveryDistance> {
   try {
+    if (!GOOGLE_MAPS_API_KEY) {
+      throw new Error('Google Maps API Key não configurada no servidor');
+    }
+
     // Primeiro, fazer geocoding do endereço
     const geocodingResponse = await axios.get(
       'https://maps.googleapis.com/maps/api/geocode/json',
@@ -31,6 +47,10 @@ export async function getDistanceFromAddress(address: string): Promise<DeliveryD
         },
       }
     );
+
+    if (geocodingResponse.data.status === 'REQUEST_DENIED') {
+      throw new Error(`Google Maps API: ${geocodingResponse.data.error_message}`);
+    }
 
     if (!geocodingResponse.data.results.length) {
       throw new Error('Endereço não encontrado');
@@ -71,9 +91,10 @@ export async function getDistanceFromAddress(address: string): Promise<DeliveryD
       address: geocodingResponse.data.results[0].formatted_address,
     };
   } catch (error) {
-    console.error('Erro ao calcular distância:', error);
+    console.error('❌ Erro ao calcular distância:', error);
     if (axios.isAxiosError(error)) {
-      throw new Error(error.response?.data?.error_message || 'Erro ao calcular distância');
+      const errorMessage = error.response?.data?.error_message || error.message;
+      throw new Error(errorMessage || 'Erro ao calcular distância');
     }
     throw error;
   }
@@ -81,6 +102,10 @@ export async function getDistanceFromAddress(address: string): Promise<DeliveryD
 
 export async function getAutocompleteAddress(input: string) {
   try {
+    if (!GOOGLE_MAPS_API_KEY) {
+      throw new Error('Google Maps API Key não configurada no servidor');
+    }
+
     const response = await axios.get(
       'https://maps.googleapis.com/maps/api/place/autocomplete/json',
       {
@@ -92,14 +117,22 @@ export async function getAutocompleteAddress(input: string) {
       }
     );
 
+    if (response.data.status === 'REQUEST_DENIED') {
+      throw new Error(`Google Maps API: ${response.data.error_message}`);
+    }
+
     return response.data.predictions.map((prediction: any) => ({
       placeId: prediction.place_id,
       description: prediction.description,
       mainText: prediction.main_text,
     }));
   } catch (error) {
-    console.error('Erro ao buscar endereços sugeridos:', error);
-    throw new Error('Erro ao buscar endereços');
+    console.error('❌ Erro ao buscar endereços sugeridos:', error);
+    if (axios.isAxiosError(error)) {
+      const errorMessage = error.response?.data?.error_message || error.message;
+      throw new Error(errorMessage || 'Erro ao buscar endereços');
+    }
+    throw error;
   }
 }
 
@@ -117,6 +150,12 @@ export function calculateDeliveryFeeFromDistance(distanceKm: number): number {
 // Reverse Geocoding - Transformar coordenadas em endereço
 export async function getReverseGeocode(lat: number, lng: number) {
   try {
+    if (!GOOGLE_MAPS_API_KEY) {
+      throw new Error('Google Maps API Key não configurada no servidor');
+    }
+
+    console.log(`🔍 Buscando endereço para coordenadas: ${lat}, ${lng}`);
+
     const response = await axios.get(
       'https://maps.googleapis.com/maps/api/geocode/json',
       {
@@ -127,6 +166,13 @@ export async function getReverseGeocode(lat: number, lng: number) {
         },
       }
     );
+
+    console.log(`📡 Resposta da API Google Maps:`, response.data.status);
+
+    if (response.data.status === 'REQUEST_DENIED') {
+      console.error('❌ Erro da API:', response.data.error_message);
+      throw new Error(`Google Maps API: ${response.data.error_message}`);
+    }
 
     if (!response.data.results.length) {
       throw new Error('Endereço não encontrado para as coordenadas fornecidas');
@@ -166,6 +212,8 @@ export async function getReverseGeocode(lat: number, lng: number) {
       }
     }
 
+    console.log(`✅ Endereço encontrado: ${result.formatted_address}`);
+
     return {
       fullAddress: result.formatted_address,
       street,
@@ -178,9 +226,11 @@ export async function getReverseGeocode(lat: number, lng: number) {
       lng,
     };
   } catch (error) {
-    console.error('Erro ao fazer reverse geocoding:', error);
+    console.error('❌ Erro ao fazer reverse geocoding:', error);
     if (axios.isAxiosError(error)) {
-      throw new Error(error.response?.data?.error_message || 'Erro ao encontrar endereço');
+      const errorMessage = error.response?.data?.error_message || error.message;
+      console.error('❌ Detalhes do erro:', errorMessage);
+      throw new Error(errorMessage || 'Erro ao encontrar endereço');
     }
     throw error;
   }

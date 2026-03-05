@@ -1,4 +1,9 @@
 import { MercadoPagoConfig, Payment } from 'mercadopago';
+import dotenv from 'dotenv';
+import path from 'path';
+
+// Garantir que o .env seja carregado
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const mercadopago = new MercadoPagoConfig({
   accessToken: process.env.MERCADO_PAGO_ACCESS_TOKEN || '',
