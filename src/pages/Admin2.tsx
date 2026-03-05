@@ -447,12 +447,170 @@ export default function Admin() {
 
 function SecurityModal({ onClose, token }: { onClose: () => void; token: string }) {
   const [activeTab, setActiveTab] = useState<"password" | "2fa">("password");
+  
+  // Password change state
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [passwordLoading, setPasswordLoading] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // 2FA state
+  const [twoFAStep, setTwoFAStep] = useState<"menu" | "setup" | "verify">("menu");
+  const [qrCode, setQrCode] = useState<string>("");
+  const [secret, setSecret] = useState<string>("");
+  const [verify2FACode, setVerify2FACode] = useState("");
+  const [disable2FAPassword, setDisable2FAPassword] = useState("");
+  const [twoFALoading, setTwoFALoading] = useState(false);
+  const [twoFAMessage, setTwoFAMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [has2FA, setHas2FA] = useState(false);
+
+  // Handle password change
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordLoading(true);
+    setPasswordMessage(null);
+
+    try {
+      const response = await fetch("http://localhost:3001/api/auth/change-password", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setPasswordMessage({ type: "success", text: "✅ Senha alterada com sucesso!" });
+        setCurrentPassword("");
+        setNewPassword("");
+        setTimeout(() => {
+          onClose();
+        }, 2000);
+      } else {
+        setPasswordMessage({ type: "error", text: data.error || "Erro ao alterar senha" });
+      }
+    } catch (error) {
+      setPasswordMessage({ type: "error", text: "Erro ao conectar com o servidor" });
+    } finally {
+      setPasswordLoading(false);
+    }
+  };
+
+  // Handle 2FA setup
+  const handleSetup2FA = async () => {
+    setTwoFALoading(true);
+    setTwoFAMessage(null);
+
+    try {
+      const response = await fetch("http://localhost:3001/api/auth/setup-2fa", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setQrCode(data.qrCode);
+        setSecret(data.secret);
+        setTwoFAStep("verify");
+      } else {
+        setTwoFAMessage({ type: "error", text: data.error || "Erro ao configurar 2FA" });
+      }
+    } catch (error) {
+      setTwoFAMessage({ type: "error", text: "Erro ao conectar com o servidor" });
+    } finally {
+      setTwoFALoading(false);
+    }
+  };
+
+  // Handle verify 2FA
+  const handleVerify2FA = async () => {
+    setTwoFALoading(true);
+    setTwoFAMessage(null);
+
+    try {
+      const response = await fetch("http://localhost:3001/api/auth/enable-2fa", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          secret,
+          code: verify2FACode,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setTwoFAMessage({ type: "success", text: "✅ 2FA ativado com sucesso!" });
+        setTwoFAStep("menu");
+        setVerify2FACode("");
+        setQrCode("");
+        setSecret("");
+        setHas2FA(true);
+        setTimeout(() => {
+          onClose();
+        }, 2000);
+      } else {
+        setTwoFAMessage({ type: "error", text: data.error || "Código inválido" });
+      }
+    } catch (error) {
+      setTwoFAMessage({ type: "error", text: "Erro ao conectar com o servidor" });
+    } finally {
+      setTwoFALoading(false);
+    }
+  };
+
+  // Handle disable 2FA
+  const handleDisable2FA = async () => {
+    setTwoFALoading(true);
+    setTwoFAMessage(null);
+
+    try {
+      const response = await fetch("http://localhost:3001/api/auth/disable-2fa", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          password: disable2FAPassword,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setTwoFAMessage({ type: "success", text: "✅ 2FA desativado com sucesso!" });
+        setDisable2FAPassword("");
+        setHas2FA(false);
+        setTimeout(() => {
+          onClose();
+        }, 2000);
+      } else {
+        setTwoFAMessage({ type: "error", text: data.error || "Erro ao desativar 2FA" });
+      }
+    } catch (error) {
+      setTwoFAMessage({ type: "error", text: "Erro ao conectar com o servidor" });
+    } finally {
+      setTwoFALoading(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-card border border-border rounded-lg max-w-md w-full p-6">
+      <div className="bg-card border border-border rounded-lg max-w-md w-full p-6 max-h-96 overflow-y-auto">
         <h2 className="font-display text-lg font-semibold mb-4">🔒 Segurança</h2>
 
         <div className="space-y-4">
@@ -482,13 +640,18 @@ function SecurityModal({ onClose, token }: { onClose: () => void; token: string 
         </div>
 
         {activeTab === "password" && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              // Implementar mudança de senha
-            }}
-            className="mt-6 space-y-4"
-          >
+          <form onSubmit={handleChangePassword} className="mt-6 space-y-4">
+            {passwordMessage && (
+              <div
+                className={`p-3 rounded-lg text-sm ${
+                  passwordMessage.type === "success"
+                    ? "bg-green-500/10 text-green-700 border border-green-200"
+                    : "bg-red-500/10 text-red-700 border border-red-200"
+                }`}
+              >
+                {passwordMessage.text}
+              </div>
+            )}
             <input
               type="password"
               placeholder="Senha atual"
@@ -508,9 +671,10 @@ function SecurityModal({ onClose, token }: { onClose: () => void; token: string 
             <div className="flex gap-2">
               <button
                 type="submit"
-                className="flex-1 bg-primary text-primary-foreground py-2 rounded-lg font-medium text-sm hover:bg-primary/90"
+                disabled={passwordLoading}
+                className="flex-1 bg-primary text-primary-foreground py-2 rounded-lg font-medium text-sm hover:bg-primary/90 disabled:opacity-50"
               >
-                Atualizar Senha
+                {passwordLoading ? "Atualizando..." : "Atualizar Senha"}
               </button>
               <button
                 type="button"
@@ -525,14 +689,122 @@ function SecurityModal({ onClose, token }: { onClose: () => void; token: string 
 
         {activeTab === "2fa" && (
           <div className="mt-6 space-y-4">
-            <p className="text-sm text-muted-foreground">
-              Ative autenticação de dois fatores para aumentar a segurança da sua conta.
-            </p>
-            <button
-              className="w-full bg-primary text-primary-foreground py-2 rounded-lg font-medium text-sm hover:bg-primary/90"
-            >
-              Configurar 2FA
-            </button>
+            {twoFAMessage && (
+              <div
+                className={`p-3 rounded-lg text-sm ${
+                  twoFAMessage.type === "success"
+                    ? "bg-green-500/10 text-green-700 border border-green-200"
+                    : "bg-red-500/10 text-red-700 border border-red-200"
+                }`}
+              >
+                {twoFAMessage.text}
+              </div>
+            )}
+
+            {twoFAStep === "menu" && (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Autenticação de dois fatores agrega segurança extra à sua conta.
+                </p>
+                <button
+                  onClick={handleSetup2FA}
+                  disabled={twoFALoading}
+                  className="w-full bg-primary text-primary-foreground py-2 rounded-lg font-medium text-sm hover:bg-primary/90 disabled:opacity-50"
+                >
+                  {twoFALoading ? "Carregando..." : has2FA ? "Reconfigurar 2FA" : "Configurar 2FA"}
+                </button>
+                {has2FA && (
+                  <button
+                    onClick={() => setTwoFAStep("disable")}
+                    className="w-full border border-red-500 text-red-500 py-2 rounded-lg font-medium text-sm hover:bg-red-500/10"
+                  >
+                    Desativar 2FA
+                  </button>
+                )}
+              </>
+            )}
+
+            {twoFAStep === "verify" && (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Escaneie este código QR com seu app autenticador (Google Authenticator, Authy, etc)
+                </p>
+                {qrCode && (
+                  <div className="flex justify-center">
+                    <img src={qrCode} alt="QR Code 2FA" className="w-40 h-40" />
+                  </div>
+                )}
+                <div className="bg-muted p-3 rounded text-xs font-mono break-all">
+                  Chave secreta: {secret}
+                </div>
+                <input
+                  type="text"
+                  placeholder="Digite o código de 6 dígitos"
+                  value={verify2FACode}
+                  onChange={(e) => setVerify2FACode(e.target.value.slice(0, 6))}
+                  maxLength="6"
+                  className="w-full px-4 py-2 border border-border rounded-lg bg-muted focus:border-primary outline-none text-sm text-center text-2xl tracking-widest"
+                  required
+                />
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleVerify2FA}
+                    disabled={twoFALoading || verify2FACode.length !== 6}
+                    className="flex-1 bg-primary text-primary-foreground py-2 rounded-lg font-medium text-sm hover:bg-primary/90 disabled:opacity-50"
+                  >
+                    {twoFALoading ? "Verificando..." : "Verificar"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTwoFAStep("menu");
+                      setVerify2FACode("");
+                      setQrCode("");
+                      setSecret("");
+                    }}
+                    className="px-4 border border-border rounded-lg text-sm hover:bg-muted"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </>
+            )}
+
+            {twoFAStep === "disable" && (
+              <>
+                <p className="text-sm text-red-500 font-semibold">
+                  ⚠️ Você está prestes a desativar o 2FA. Digite sua senha para confirmar.
+                </p>
+                <input
+                  type="password"
+                  placeholder="Sua senha"
+                  value={disable2FAPassword}
+                  onChange={(e) => setDisable2FAPassword(e.target.value)}
+                  className="w-full px-4 py-2 border border-border rounded-lg bg-muted focus:border-primary outline-none text-sm"
+                  required
+                />
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleDisable2FA}
+                    disabled={twoFALoading}
+                    className="flex-1 bg-red-500 text-white py-2 rounded-lg font-medium text-sm hover:bg-red-600 disabled:opacity-50"
+                  >
+                    {twoFALoading ? "Desativando..." : "Desativar 2FA"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTwoFAStep("menu");
+                      setDisable2FAPassword("");
+                    }}
+                    className="px-4 border border-border rounded-lg text-sm hover:bg-muted"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </>
+            )}
+
             <button
               type="button"
               onClick={onClose}
