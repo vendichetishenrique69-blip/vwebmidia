@@ -53,15 +53,7 @@ export const GooglePlacesAutocomplete = ({
             `http://localhost:3001/api/delivery/reverse-geocode?lat=${latitude}&lng=${longitude}`
           );
           
-          if (!response.ok) {
-            // Fallback: Taxa fixa de entrega sem API do Google
-            toast.info("📍 Localização obtida! Preencha o endereço manualmente.\nTaxa de entrega: R$5,00 (fixa)");
-            if (onDistanceCalculated) {
-              onDistanceCalculated(0, 5.0, 30); // Taxa fixa de R$5
-            }
-            setLocating(false);
-            return;
-          }
+          if (!response.ok) throw new Error("Erro ao encontrar endereço");
           
           const data = await response.json();
           
@@ -95,25 +87,16 @@ export const GooglePlacesAutocomplete = ({
                 const distData = await distResponse.json();
                 onDistanceCalculated(distData.distance, distData.deliveryFee, distData.duration);
                 toast.success(`📍 Localização usada!\nEntrega: R$${distData.deliveryFee.toFixed(2)} (${distData.distance}km)`);
-              } else {
-                // Fallback para taxa fixa
-                onDistanceCalculated(0, 5.0, 30);
-                toast.success(`📍 Endereço preenchido!\nEntrega: R$5,00 (taxa fixa)`);
               }
             } catch (error) {
               console.error("Erro ao calcular distância:", error);
-              // Fallback para taxa fixa
-              onDistanceCalculated(0, 5.0, 30);
             }
           }
           
           setShowSuggestions(false);
         } catch (error) {
           console.error("Erro ao fazer reverse geocoding:", error);
-          toast.info("Preencha o endereço manualmente. Taxa de entrega: R$5,00");
-          if (onDistanceCalculated) {
-            onDistanceCalculated(0, 5.0, 30);
-          }
+          toast.error("Erro ao identificar seu endereço. Tente novamente.");
         } finally {
           setLocating(false);
         }
@@ -125,7 +108,7 @@ export const GooglePlacesAutocomplete = ({
         if (error.code === error.PERMISSION_DENIED) {
           toast.error("Permita acesso à sua localização nas configurações do navegador");
         } else {
-          toast.error("Erro ao obter sua localização. Digite o endereço manualmente.");
+          toast.error("Erro ao obter sua localização. Tente novamente.");
         }
       }
     );

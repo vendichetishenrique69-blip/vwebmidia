@@ -3,6 +3,7 @@ import { ArrowLeft, MessageCircle, CreditCard, Banknote, QrCode, Smartphone } fr
 import { useNavigate } from "react-router-dom";
 import { useCart } from "@/contexts/CartContext";
 import { createOrder } from "@/lib/apiClient";
+import { GooglePlacesAutocomplete } from "@/components/GooglePlacesAutocomplete";
 import { MercadoPagoCheckout } from "@/components/MercadoPagoCheckout";
 import { toast } from "sonner";
 
@@ -16,15 +17,43 @@ const paymentMethods = [
 
 const Checkout = () => {
   const navigate = useNavigate();
-  const { items, subtotal, deliveryFee, discount, couponCode, total, setDeliveryInfo } = useCart();
+  const { items, subtotal, deliveryFee, discount, couponCode, total, setDeliveryInfo, setDeliveryFee } = useCart();
   const [payment, setPayment] = useState("mercadopago");
   const [form, setForm] = useState({
     name: "", phone: "", street: "", number: "", neighborhood: "", complement: "",
   });
   const [submitting, setSubmitting] = useState(false);
-  const currentDeliveryFee = deliveryFee || 5.0; // Taxa fixa de R$5,00
+  const [currentDeliveryFee, setCurrentDeliveryFee] = useState(deliveryFee);
 
   const update = (field: string, value: string) => setForm(prev => ({ ...prev, [field]: value }));
+
+  const handleAddressSelect = (address: string) => {
+    // Endereço selecionado do autocomplete
+  };
+
+  const handleAddressComplete = (data: {
+    street: string;
+    number: string;
+    neighborhood: string;
+    city: string;
+    state: string;
+    zipCode: string;
+    lat: number;
+    lng: number;
+  }) => {
+    // Preencher os campos automaticamente
+    setForm(prev => ({
+      ...prev,
+      street: data.street,
+      number: data.number,
+      neighborhood: data.neighborhood,
+    }));
+  };
+
+  const onDistanceCalculated = (distance: number, fee: number, duration: number) => {
+    setCurrentDeliveryFee(fee);
+    setDeliveryFee(fee);
+  };
 
   const handleSubmit = async () => {
     if (!form.name || !form.phone || !form.street || !form.number || !form.neighborhood) {
@@ -74,21 +103,22 @@ const Checkout = () => {
     } finally {
       setSubmitting(false);
     }
-  };
+  };GooglePlacesAutocomplete 
+              onAddressSelect={handleAddressSelect}
+              onAddressComplete={handleAddressComplete}
+              onDistanceCalculated={onDistanceCalculated}
+            />
 
-  const discountAmount = (subtotal * discount) / 100;
-
-  if (items.length === 0) {
-    navigate("/cardapio");
-    return null;
-  }
-
-  return (
-    <div className="min-h-screen bg-background pb-8">
-      <div className="sticky top-0 z-40 flex items-center gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur-md">
-        <button onClick={() => navigate("/carrinho")} className="text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-5 w-5" />
-        </button>
+            <div className="grid grid-cols-3 gap-3">
+              <input placeholder="Rua *" value={form.street} onChange={e => update("street", e.target.value)}
+                className="col-span-2 rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
+              <input placeholder="Nº *" value={form.number} onChange={e => update("number", e.target.value)}
+                className="rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
+            </div>
+            <input placeholder="Bairro *" value={form.neighborhood} onChange={e => update("neighborhood", e.target.value)}
+              className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
+            <input placeholder="Complemento" value={form.complement} onChange={e => update("complement", e.target.value)}
+              className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" /
         <h1 className="font-display text-lg font-semibold">Checkout</h1>
       </div>
 
