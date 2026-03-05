@@ -114,3 +114,139 @@ export function calculateDeliveryFeeFromDistance(distanceKm: number): number {
 
   return parseFloat((baseFee + (distanceKm - 3) * perKm).toFixed(2));
 }
+
+// Reverse Geocode: converter latlong em endereço
+export async function reverseGeocode(
+  latitude: number,
+  longitude: number
+): Promise<DeliveryDistance & { addressDetails: any }> {
+  try {
+    // Fazer reverse geocoding
+    const geocodingResponse = await axios.get(
+      'https://maps.googleapis.com/maps/api/geocode/json',
+      {
+        params: {
+          latlng: `${latitude},${longitude}`,
+          key: GOOGLE_MAPS_API_KEY,
+          language: 'pt-BR',
+        },
+      }
+    );
+
+    if (!geocodingResponse.data.results.length) {
+      throw new Error('Endereço não encontrado para essa localização');
+    }
+
+    const formattedAddress = geocodingResponse.data.results[0].formatted_address;
+    const addressComponents = geocodingResponse.data.results[0].address_components;
+
+    // Calcular distância da restaurante
+    const distanceResponse = await axios.get(
+      'https://maps.googleapis.com/maps/api/distancematrix/json',
+      {
+        params: {
+          origins: `${RESTAURANT_LOCATION.lat},${RESTAURANT_LOCATION.lng}`,
+          destinations: `${latitude},${longitude}`,
+          key: GOOGLE_MAPS_API_KEY,
+          units: 'metric',
+        },
+      }
+    );
+
+    const result = distanceResponse.data.rows[0].elements[0];
+
+    if (result.status === 'NOT_FOUND' || result.status === 'ZERO_RESULTS') {
+      throw new Error('Distância não pode ser calculada');
+    }
+
+    const distanceKm = result.distance.value / 1000;
+    const durationMinutes = Math.ceil(result.duration.value / 60);
+
+    if (distanceKm > 15) {
+      throw new Error('Endereço fora da área de entrega');
+    }
+
+    // Extrair componentes do endereço
+    const addressDetails = parseAddressComponentsData(addressComponents);
+
+    return {
+      distance: parseFloat(distanceKm.toFixed(2)),
+      duration: durationMinutes,
+      address: formattedAddress,
+      addressDetails,
+    };
+  } catch (error) {
+    console.error('Erro ao fazer reverse geocode:', error);
+    if (axios.isAxiosError(error)) {
+      throw new Error(error.response?.data?.error_message || 'Erro ao processar localização');
+    }
+    throw error;
+  }
+}
+
+// Parse address components from Google Maps API
+function parseAddressComponentsData(addressComponents: any[]): {
+  street: string;
+  number: string;
+  neighborhood: string;
+  complement: string;
+} {
+  const details = {
+    street: '',
+    number: '',
+    neighborhood: '',
+    complement: '',
+  };
+
+  for (const component of addressComponents) {
+    const types = component.types;
+
+    if (types.includes('route')) {
+      details.street = component.long_name;
+    }
+    if (types.includes('street_number')) {
+      details.number = component.long_name;
+    }
+    if (types.includes('sublocality') || types.includes('sublocality_level_1')) {
+      details.neighborhood = component.long_name;
+    }
+    if (types.includes('administrative_area_level_2')) {
+      if (!details.neighborhood) {
+        details.neighborhood = component.long_name;
+      }
+    }
+  }
+
+  return details;
+}
+
+// Parse address string to extract components
+export async function parseAddressComponents(address: string): Promise<{
+  street: string;
+  number: string;
+  neighborhood: string;
+  complement: string;
+}> {
+  try {
+    const geocodingResponse = await axios.get(
+      'https://maps.googleapis.com/maps/api/geocode/json',
+      {
+        params: {
+          address,
+          key: GOOGLE_MAPS_API_KEY,
+          language: 'pt-BR',
+        },
+      }
+    );
+
+    if (!geocodingResponse.data.results.length) {
+      throw new Error('Endereço não encontrado');
+    }
+
+    const addressComponents = geocodingResponse.data.results[0].address_components;
+    return parseAddressComponentsData(addressComponents);
+  } catch (error) {
+    console.error('Erro ao fazer parse do endereço:', error);
+    throw error;
+  }
+}

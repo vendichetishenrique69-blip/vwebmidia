@@ -34,6 +34,21 @@ const Checkout = () => {
     setLocating(false);
   };
 
+  const handleAddressDetails = (details: {
+    street: string;
+    number: string;
+    neighborhood: string;
+    complement: string;
+  }) => {
+    setForm(prev => ({
+      ...prev,
+      street: details.street || prev.street,
+      number: details.number || prev.number,
+      neighborhood: details.neighborhood || prev.neighborhood,
+      complement: details.complement || prev.complement,
+    }));
+  };
+
   const onDistanceCalculated = (distance: number, fee: number, duration: number) => {
     setCurrentDeliveryFee(fee);
     setDeliveryFee(fee);
@@ -118,6 +133,7 @@ const Checkout = () => {
             <GooglePlacesAutocomplete 
               onAddressSelect={handleAddressSelect}
               onDistanceCalculated={onDistanceCalculated}
+              onAddressDetails={handleAddressDetails}
             />
 
             <div className="grid grid-cols-3 gap-3">
