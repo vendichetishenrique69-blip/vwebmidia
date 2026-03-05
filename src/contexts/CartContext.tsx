@@ -79,8 +79,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const applyCoupon = useCallback((code: string) => {
-    const { coupons } = require("@/data/menu");
-    const coupon = coupons.find((c: any) => c.code === code.toUpperCase());
+    const coupon = coupons.find(c => c.code === code.toUpperCase());
     if (coupon) {
       setDiscount(coupon.discount);
       setCouponCode(coupon.code);
