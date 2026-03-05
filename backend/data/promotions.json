@@ -1,0 +1,14 @@
+[
+  {
+    "id": "1",
+    "title": "Terça do Temaki 🍣",
+    "description": "Todos temakis por R$18",
+    "emoji": "🍣"
+  },
+  {
+    "id": "2",
+    "title": "Combo Sunset 🌅",
+    "description": "2 temakis + poke + bebida por R$72",
+    "emoji": "🌅"
+  }
+]

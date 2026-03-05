@@ -1,0 +1,17 @@
+[
+  {
+    "id": "salmao",
+    "name": "Salmão",
+    "price": 0
+  },
+  {
+    "id": "salmao-grelhado",
+    "name": "Salmão grelhado",
+    "price": 0
+  },
+  {
+    "id": "salmao-spicy",
+    "name": "Salmão spicy",
+    "price": 2
+  }
+]

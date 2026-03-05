@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback } from "react";
 import type { Product, Extra, ProteinOption } from "@/data/menu";
-import { coupons } from "@/data/menu";
+import { validateCoupon } from "@/lib/apiClient";
+import { toast } from "sonner";
 
 export interface CartItem {
   id: string;
@@ -32,7 +33,7 @@ interface CartContextType {
   clearCart: () => void;
   setDeliveryInfo: (info: DeliveryInfo) => void;
   setDeliveryFee: (fee: number) => void;
-  applyCoupon: (code: string) => boolean;
+  applyCoupon: (code: string) => Promise<boolean>;
   removeCoupon: () => void;
   subtotal: number;
   total: number;
@@ -78,14 +79,23 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCouponCode(null);
   }, []);
 
-  const applyCoupon = useCallback((code: string) => {
-    const coupon = coupons.find(c => c.code === code.toUpperCase());
-    if (coupon) {
-      setDiscount(coupon.discount);
-      setCouponCode(coupon.code);
-      return true;
+  const applyCoupon = useCallback(async (code: string) => {
+    try {
+      const data = await validateCoupon(code);
+      if (data.valid && data.coupon) {
+        setDiscount(data.coupon.discount);
+        setCouponCode(data.coupon.code);
+        toast.success(`Cupom aplicado! ${data.coupon.discount}% de desconto`);
+        return true;
+      } else {
+        toast.error(data.error || 'Cupom inválido');
+        return false;
+      }
+    } catch (error) {
+      console.error('Erro ao validar cupom:', error);
+      toast.error('Erro ao validar cupom');
+      return false;
     }
-    return false;
   }, []);
 
   const removeCoupon = useCallback(() => {
@@ -109,3 +119,4 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     </CartContext.Provider>
   );
 };
+

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "temakis",
+    "name": "Temakis",
+    "emoji": "🍣"
+  },
+  {
+    "id": "pokes",
+    "name": "Pokes",
+    "emoji": "🥗"
+  },
+  {
+    "id": "sushi-burguer",
+    "name": "Sushi Burguer",
+    "emoji": "🍔"
+  },
+  {
+    "id": "combos",
+    "name": "Combos",
+    "emoji": "🎁"
+  },
+  {
+    "id": "entradas",
+    "name": "Entradas",
+    "emoji": "🥟"
+  },
+  {
+    "id": "bebidas",
+    "name": "Bebidas",
+    "emoji": "🥤"
+  }
+]

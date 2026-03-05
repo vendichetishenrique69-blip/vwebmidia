@@ -1,0 +1,17 @@
+[
+  {
+    "code": "PRIMEIROPEDIDO",
+    "discount": 15,
+    "description": "15% de desconto no primeiro pedido"
+  },
+  {
+    "code": "TEMAKIDAY",
+    "discount": 10,
+    "description": "10% de desconto em temakis"
+  },
+  {
+    "code": "SUNSET10",
+    "discount": 10,
+    "description": "10% de desconto"
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "product_id": "temaki-salmao",
+    "protein_id": "salmao"
+  },
+  {
+    "product_id": "temaki-salmao",
+    "protein_id": "salmao-grelhado"
+  },
+  {
+    "product_id": "temaki-salmao",
+    "protein_id": "salmao-spicy"
+  },
+  {
+    "product_id": "poke-salmao",
+    "protein_id": "salmao"
+  },
+  {
+    "product_id": "poke-salmao",
+    "protein_id": "salmao-grelhado"
+  }
+]

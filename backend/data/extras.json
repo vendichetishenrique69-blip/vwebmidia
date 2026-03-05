@@ -1,0 +1,62 @@
+[
+  {
+    "id": "cream-cheese",
+    "name": "Cream cheese",
+    "price": 2
+  },
+  {
+    "id": "crispy",
+    "name": "Crispy",
+    "price": 2
+  },
+  {
+    "id": "cebolinha",
+    "name": "Cebolinha",
+    "price": 1
+  },
+  {
+    "id": "gergelim",
+    "name": "Gergelim",
+    "price": 1
+  },
+  {
+    "id": "molho-especial",
+    "name": "Molho especial",
+    "price": 3
+  },
+  {
+    "id": "abacate",
+    "name": "Abacate",
+    "price": 3
+  },
+  {
+    "id": "manga",
+    "name": "Manga extra",
+    "price": 2
+  },
+  {
+    "id": "crispy-onion",
+    "name": "Crispy onion",
+    "price": 2
+  },
+  {
+    "id": "molho-teriyaki",
+    "name": "Molho teriyaki",
+    "price": 2
+  },
+  {
+    "id": "bacon-crispy",
+    "name": "Bacon crispy",
+    "price": 4
+  },
+  {
+    "id": "ovo",
+    "name": "Ovo",
+    "price": 3
+  },
+  {
+    "id": "cheddar",
+    "name": "Cheddar",
+    "price": 3
+  }
+]

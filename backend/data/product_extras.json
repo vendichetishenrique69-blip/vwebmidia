@@ -1,0 +1,22 @@
+[
+  {
+    "product_id": "temaki-salmao",
+    "extra_id": "cream-cheese"
+  },
+  {
+    "product_id": "temaki-salmao",
+    "extra_id": "crispy"
+  },
+  {
+    "product_id": "poke-salmao",
+    "extra_id": "abacate"
+  },
+  {
+    "product_id": "poke-salmao",
+    "extra_id": "manga"
+  },
+  {
+    "product_id": "hana-burguer",
+    "extra_id": "bacon-crispy"
+  }
+]

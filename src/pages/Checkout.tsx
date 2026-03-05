@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { ArrowLeft, MapPin, MessageCircle, CreditCard, Banknote, QrCode, Smartphone } from "lucide-react";
+import { ArrowLeft, MessageCircle, CreditCard, Banknote, QrCode, Smartphone } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "@/contexts/CartContext";
-import { calculateDistance, getDeliveryFee } from "@/utils/delivery";
-import { generateWhatsAppMessage, openWhatsApp } from "@/utils/whatsapp";
+import { createOrder } from "@/lib/apiClient";
+import { GooglePlacesAutocomplete } from "@/components/GooglePlacesAutocomplete";
+import { MercadoPagoCheckout } from "@/components/MercadoPagoCheckout";
 import { toast } from "sonner";
 
 const paymentMethods = [
-  { id: "whatsapp", label: "WhatsApp", icon: MessageCircle, available: true },
+  { id: "mercadopago", label: "Mercado Pago", icon: CreditCard, available: true },
   { id: "pix", label: "PIX", icon: QrCode, available: false },
   { id: "credit", label: "Crédito", icon: CreditCard, available: false },
   { id: "debit", label: "Débito", icon: Smartphone, available: false },
@@ -17,52 +18,74 @@ const paymentMethods = [
 const Checkout = () => {
   const navigate = useNavigate();
   const { items, subtotal, deliveryFee, discount, couponCode, total, setDeliveryInfo, setDeliveryFee } = useCart();
-  const [payment, setPayment] = useState("whatsapp");
+  const [payment, setPayment] = useState("mercadopago");
   const [form, setForm] = useState({
     name: "", phone: "", street: "", number: "", neighborhood: "", complement: "",
   });
   const [locating, setLocating] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [currentDeliveryFee, setCurrentDeliveryFee] = useState(deliveryFee);
 
   const update = (field: string, value: string) => setForm(prev => ({ ...prev, [field]: value }));
 
-  const useLocation = () => {
-    if (!navigator.geolocation) {
-      toast.error("Geolocalização não disponível");
-      return;
-    }
+  const handleAddressSelect = (address: string) => {
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const dist = calculateDistance(pos.coords.latitude, pos.coords.longitude);
-        const fee = getDeliveryFee(dist);
-        if (fee < 0) {
-          toast.error("Fora da área de entrega (máx. 10km)");
-        } else {
-          setDeliveryFee(fee);
-          toast.success(`Entrega: R$${fee.toFixed(2)} (${dist.toFixed(1)}km)`);
-        }
-        setLocating(false);
-      },
-      () => {
-        toast.error("Não foi possível obter localização");
-        setLocating(false);
-      }
-    );
+    // Endereço foi selecionado, distância será calculada automaticamente no componente
+    setLocating(false);
   };
 
-  const handleSubmit = () => {
+  const onDistanceCalculated = (distance: number, fee: number, duration: number) => {
+    setCurrentDeliveryFee(fee);
+    setDeliveryFee(fee);
+  };
+
+  const handleSubmit = async () => {
     if (!form.name || !form.phone || !form.street || !form.number || !form.neighborhood) {
       toast.error("Preencha todos os campos obrigatórios");
       return;
     }
-    setDeliveryInfo(form);
+    
+    setSubmitting(true);
+    try {
+      const orderData = {
+        customerName: form.name,
+        customerPhone: form.phone,
+        street: form.street,
+        number: form.number,
+        neighborhood: form.neighborhood,
+        complement: form.complement,
+        paymentMethod: payment,
+        items: items.map(item => ({
+          productId: item.product.id,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          proteins: item.proteins || [],
+          extras: item.extras || [],
+        })),
+        subtotal,
+        deliveryFee: currentDeliveryFee,
+        discount,
+        total: subtotal - (subtotal * discount / 100) + currentDeliveryFee,
+        couponCode: couponCode || null,
+      };
 
-    if (payment === "whatsapp") {
-      const msg = generateWhatsAppMessage(items, subtotal, deliveryFee, discount, total, form, couponCode);
-      openWhatsApp(msg);
-      navigate("/confirmacao");
-    } else {
-      toast.info("Pagamento online em breve!");
+      const response = await createOrder(orderData);
+      
+      toast.success("Pedido criado com sucesso!");
+      setDeliveryInfo(form);
+
+      if (payment === "mercadopago") {
+        // Redirecionar para pagamento Mercado Pago
+        window.location.href = `/checkout?orderId=${response.orderId}`;
+      } else {
+        // Redirecionar para rastreamento
+        navigate(`/rastreamento/${response.orderId}`);
+      }
+    } catch (error) {
+      console.error("Erro ao criar pedido:", error);
+      toast.error(error instanceof Error ? error.message : "Erro ao criar pedido");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -91,6 +114,12 @@ const Checkout = () => {
               className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
             <input placeholder="Telefone *" value={form.phone} onChange={e => update("phone", e.target.value)}
               className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
+            
+            <GooglePlacesAutocomplete 
+              onAddressSelect={handleAddressSelect}
+              onDistanceCalculated={onDistanceCalculated}
+            />
+
             <div className="grid grid-cols-3 gap-3">
               <input placeholder="Rua *" value={form.street} onChange={e => update("street", e.target.value)}
                 className="col-span-2 rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
@@ -102,11 +131,6 @@ const Checkout = () => {
             <input placeholder="Complemento" value={form.complement} onChange={e => update("complement", e.target.value)}
               className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
           </div>
-          <button onClick={useLocation} disabled={locating}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-border py-3 text-sm font-medium text-muted-foreground hover:text-foreground hover:border-primary transition-colors">
-            <MapPin className="h-4 w-4 text-primary" />
-            {locating ? "Localizando..." : "Usar minha localização"}
-          </button>
         </section>
 
         {/* Payment */}
@@ -152,18 +176,32 @@ const Checkout = () => {
               </div>
             )}
             <div className="flex justify-between text-muted-foreground">
-              <span>Entrega</span><span>R${deliveryFee.toFixed(2)}</span>
+              <span>Entrega</span><span>R${currentDeliveryFee.toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-lg font-bold pt-1 border-t border-border">
-              <span>Total</span><span className="text-secondary">R${total.toFixed(2)}</span>
+              <span>Total</span><span className="text-secondary">R${(subtotal - (subtotal * discount / 100) + currentDeliveryFee).toFixed(2)}</span>
             </div>
           </div>
         </section>
 
-        <button onClick={handleSubmit}
-          className="w-full rounded-full bg-primary py-4 text-base font-semibold text-primary-foreground glow-cherry transition-all active:scale-[0.98]">
-          {payment === "whatsapp" ? "Pedir via WhatsApp" : "Pagar agora"}
-        </button>
+        {payment === "mercadopago" ? (
+          <MercadoPagoCheckout
+            amount={subtotal - (subtotal * discount / 100) + currentDeliveryFee}
+            orderId={`ORDER-${Date.now()}`}
+            customerName={form.name}
+            customerEmail={form.phone + "@hananori.local"}
+            customerPhone={form.phone}
+            items={items}
+            onPaymentSuccess={(paymentId) => {
+              handleSubmit();
+            }}
+          />
+        ) : (
+          <button onClick={handleSubmit} disabled={submitting}
+            className="w-full rounded-full bg-primary py-4 text-base font-semibold text-primary-foreground glow-cherry transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
+            {submitting ? "Processando..." : "Confirmar Pedido"}
+          </button>
+        )}
       </div>
     </div>
   );

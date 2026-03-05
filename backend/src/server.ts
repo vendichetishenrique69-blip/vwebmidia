@@ -1,0 +1,49 @@
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import { initDatabase } from './database/init';
+import productsRouter from './routes/products';
+import categoriesRouter from './routes/categories';
+import couponsRouter from './routes/coupons';
+import promotionsRouter from './routes/promotions';
+import ordersRouter from './routes/orders';
+import paymentRouter from './routes/payment';
+import deliveryRouter from './routes/delivery';
+import authRouter from './routes/auth';
+import adminRouter from './routes/admin';
+
+dotenv.config();
+
+const app = express();
+const PORT = process.env.PORT || 3001;
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// Inicializar banco de dados
+initDatabase();
+
+// Rotas
+app.use('/api/auth', authRouter);
+app.use('/api/admin', adminRouter);
+app.use('/api/products', productsRouter);
+app.use('/api/categories', categoriesRouter);
+app.use('/api/coupons', couponsRouter);
+app.use('/api/promotions', promotionsRouter);
+app.use('/api/orders', ordersRouter);
+app.use('/api/payment', paymentRouter);
+app.use('/api/delivery', deliveryRouter);
+
+// Health check
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// Iniciar servidor
+app.listen(PORT, () => {
+  console.log(`🚀 Servidor rodando na porta ${PORT}`);
+  console.log(`📍 http://localhost:${PORT}`);
+});
+
+export default app;
