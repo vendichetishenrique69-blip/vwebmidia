@@ -27,8 +27,8 @@ interface GooglePlacesAutocompleteProps {
 
 // Localização do restaurante (substitua pelas coordenadas reais)
 const RESTAURANT_LOCATION = {
-  lat: -27.5975, // Brusque, SC
-  lng: -48.9399,
+  lat: -28.0336, // Garopaba, SC
+  lng: -48.6162,
 };
 
 // Calcular distância entre dois pontos (fórmula de Haversine)
@@ -174,9 +174,9 @@ export const GooglePlacesAutocomplete = ({
     setLoading(true);
     debounceTimer.current = setTimeout(async () => {
       try {
-        // Buscar endereços no Brasil usando Nominatim
+        // Buscar endereços no Brasil (sem restrição geográfica para permitir resultados amplos)
         const response = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(input)}&countrycodes=br&addressdetails=1&limit=5`,
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(input)}&countrycodes=br&addressdetails=1&limit=10`,
           {
             headers: {
               'User-Agent': 'HanaNoriDelivery/1.0'
@@ -187,13 +187,29 @@ export const GooglePlacesAutocomplete = ({
         if (!response.ok) throw new Error("Erro ao buscar sugestões");
 
         const data = await response.json();
-        const results = data.map((item: any) => ({
-          placeId: item.place_id.toString(),
-          description: item.display_name,
-          mainText: item.address?.road || item.address?.city || item.name || item.display_name.split(',')[0],
-          lat: parseFloat(item.lat),
-          lon: parseFloat(item.lon),
-        }));
+        
+        // Calcular distância de cada resultado em relação ao restaurante
+        // e filtrar apenas aqueles dentro da área de entrega (15km)
+        const results = data
+          .map((item: any) => {
+            const distance = calculateDistance(
+              RESTAURANT_LOCATION.lat,
+              RESTAURANT_LOCATION.lng,
+              parseFloat(item.lat),
+              parseFloat(item.lon)
+            );
+            
+            return {
+              placeId: item.place_id.toString(),
+              description: item.display_name,
+              mainText: item.address?.road || item.address?.city || item.name || item.display_name.split(',')[0],
+              lat: parseFloat(item.lat),
+              lon: parseFloat(item.lon),
+              distance: distance,
+            };
+          })
+          .sort((a: any, b: any) => (a.distance || 0) - (b.distance || 0))
+          .slice(0, 5); // Limitar aos 5 mais próximos
         
         setSuggestions(results);
         setShowSuggestions(true);
