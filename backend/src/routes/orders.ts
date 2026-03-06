@@ -37,6 +37,19 @@ router.get('/health', async (req, res) => {
   }
 });
 
+// GET /api/orders/debug - Debug endpoint to check configuration
+router.get('/debug', async (req, res) => {
+  res.json({
+    status: 'debug',
+    env: {
+      NODE_ENV: process.env.NODE_ENV,
+      SUPABASE_URL: process.env.SUPABASE_URL ? 'SET' : 'NOT SET',
+      SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY ? 'SET' : 'NOT SET'
+    },
+    message: 'Debug info'
+  });
+});
+
 // GET /api/orders - List all orders  
 router.get('/', async (req, res) => {
   try {
