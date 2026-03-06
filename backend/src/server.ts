@@ -1,3 +1,8 @@
+// ==================== SERVIDOR HANA NORI ====================
+// Versão: 2.0 - Com Supabase Integration
+// Última atualização: 2026-03-06
+// ===============================================================
+
 // Carregar variáveis de ambiente PRIMEIRO, antes de qualquer import
 import dotenv from 'dotenv';
 import path from 'path';
