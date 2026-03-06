@@ -10,20 +10,17 @@ const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || DEFAULT_SERVICE_
 console.log('🔐 Supabase URL:', supabaseUrl.substring(0, 30) + '...');
 console.log('🔐 Service Role Key:', serviceRoleKey.substring(0, 20) + '...');
 
-let supabase: ReturnType<typeof createClient> | null = null;
+let supabaseClient: any = null; // any para evitar problemas de typing com lazy init
 
 // Lazy initialization - só criar quando necessário
 export function getSupabaseClient() {
-  if (!supabase) {
+  if (!supabaseClient) {
     console.log('🔨 Inicializando Supabase client...');
-    supabase = createClient(supabaseUrl, serviceRoleKey);
+    supabaseClient = createClient(supabaseUrl, serviceRoleKey);
     console.log('✅ Supabase client criado com sucesso');
   }
-  return supabase;
+  return supabaseClient;
 }
-
-// Export para compatibilidade com código antigo
-export const supabase = null; // Placeholder
 
 export interface Order {
   id: string;
