@@ -1,29 +1,35 @@
 import { useState } from "react";
-import { ArrowLeft, MessageCircle, CreditCard, Banknote, QrCode, Smartphone } from "lucide-react";
+import { ArrowLeft, CreditCard, Banknote, QrCode, Smartphone, MessageCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "@/contexts/CartContext";
-import { createOrder } from "@/lib/apiClient";
 import { GooglePlacesAutocomplete } from "@/components/GooglePlacesAutocomplete";
-import { MercadoPagoCheckout } from "@/components/MercadoPagoCheckout";
+import { generateWhatsAppMessage, openWhatsApp } from "@/utils/whatsapp";
 import { toast } from "sonner";
 
 const paymentMethods = [
-  { id: "mercadopago", label: "Mercado Pago", icon: CreditCard, available: true },
-  { id: "pix", label: "PIX", icon: QrCode, available: true },
-  { id: "credit", label: "Crédito", icon: CreditCard, available: true },
-  { id: "debit", label: "Débito", icon: Smartphone, available: true },
-  { id: "cash", label: "Dinheiro", icon: Banknote, available: true },
-];
+  { id: "pix", label: "PIX", icon: QrCode },
+  { id: "credit", label: "Crédito", icon: CreditCard },
+  { id: "debit", label: "Débito", icon: Smartphone },
+  { id: "cash", label: "Dinheiro", icon: Banknote },
+] as const;
+
+type PaymentMethod = typeof paymentMethods[number]["id"];
+
+const paymentLabels: Record<PaymentMethod, string> = {
+  pix: "PIX",
+  credit: "Cartão de Crédito",
+  debit: "Cartão de Débito",
+  cash: "Dinheiro",
+};
 
 const Checkout = () => {
   const navigate = useNavigate();
   const { items, subtotal, deliveryFee, discount, couponCode, total, setDeliveryInfo, setDeliveryFee } = useCart();
-  const [payment, setPayment] = useState<"mercadopago" | "pix" | "credit" | "debit" | "cash">("mercadopago");
+  const [payment, setPayment] = useState<PaymentMethod>("pix");
   const [form, setForm] = useState({
     name: "", phone: "", street: "", number: "", neighborhood: "", complement: "",
   });
   const [locating, setLocating] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [currentDeliveryFee, setCurrentDeliveryFee] = useState(deliveryFee);
 
   const update = (field: string, value: string) => setForm(prev => ({ ...prev, [field]: value }));
@@ -43,7 +49,6 @@ const Checkout = () => {
     lat: number;
     lng: number;
   }) => {
-    // Preencher os campos automaticamente
     setForm(prev => ({
       ...prev,
       street: data.street,
@@ -57,57 +62,34 @@ const Checkout = () => {
     setDeliveryFee(fee);
   };
 
-  const handleSubmit = async () => {
+  const finalTotal = subtotal - (subtotal * discount / 100) + currentDeliveryFee;
+  const discountAmount = (subtotal * discount) / 100;
+
+  const handleSubmit = () => {
     if (!form.name || !form.phone || !form.street || !form.number || !form.neighborhood) {
       toast.error("Preencha todos os campos obrigatórios");
       return;
     }
-    
-    setSubmitting(true);
-    try {
-      const orderData = {
-        customerName: form.name,
-        customerPhone: form.phone,
-        street: form.street,
-        number: form.number,
-        neighborhood: form.neighborhood,
-        complement: form.complement,
-        paymentMethod: payment,
-        items: items.map(item => ({
-          productId: item.product.id,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          proteins: item.selectedProtein ? [item.selectedProtein] : [],
-          extras: item.selectedExtras || [],
-        })),
-        subtotal,
-        deliveryFee: currentDeliveryFee,
-        discount,
-        total: subtotal - (subtotal * discount / 100) + currentDeliveryFee,
-        couponCode: couponCode || null,
-      };
 
-      const response = await createOrder(orderData);
-      
-      toast.success("Pedido criado com sucesso!");
-      setDeliveryInfo(form);
+    const deliveryInfo = {
+      name: form.name,
+      phone: form.phone,
+      street: form.street,
+      number: form.number,
+      neighborhood: form.neighborhood,
+      complement: form.complement,
+    };
 
-      if (payment === "mercadopago") {
-        // Redirecionar para pagamento Mercado Pago
-        window.location.href = `/checkout?orderId=${response.orderId}`;
-      } else {
-        // Redirecionar para rastreamento
-        navigate(`/rastreamento/${response.orderId}`);
-      }
-    } catch (error) {
-      console.error("Erro ao criar pedido:", error);
-      toast.error(error instanceof Error ? error.message : "Erro ao criar pedido");
-    } finally {
-      setSubmitting(false);
-    }
+    setDeliveryInfo(deliveryInfo);
+
+    let message = generateWhatsAppMessage(
+      items, subtotal, currentDeliveryFee, discount, finalTotal, deliveryInfo, couponCode
+    );
+    message += `\n\n💳 *Pagamento:* ${paymentLabels[payment]}`;
+
+    openWhatsApp(message);
+    navigate("/confirmacao");
   };
-
-  const discountAmount = (subtotal * discount) / 100;
 
   if (items.length === 0) {
     navigate("/cardapio");
@@ -132,8 +114,8 @@ const Checkout = () => {
               className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
             <input placeholder="Telefone *" value={form.phone} onChange={e => update("phone", e.target.value)}
               className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none focus:border-primary" />
-            
-            <GooglePlacesAutocomplete 
+
+            <GooglePlacesAutocomplete
               onAddressSelect={handleAddressSelect}
               onAddressComplete={handleAddressComplete}
               onDistanceCalculated={onDistanceCalculated}
@@ -154,26 +136,29 @@ const Checkout = () => {
 
         {/* Payment */}
         <section className="space-y-3">
-          <h2 className="font-display text-base font-semibold text-secondary">Pagamento</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <h2 className="font-display text-base font-semibold text-secondary">Forma de pagamento</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {paymentMethods.map(m => (
               <button key={m.id}
-                disabled={!m.available}
-                onClick={() => m.available && setPayment(m.id as typeof payment)}
+                onClick={() => setPayment(m.id)}
                 className={`flex flex-col items-center gap-1.5 rounded-lg border p-3 text-sm transition-all ${
                   payment === m.id
                     ? "border-primary bg-primary/10 text-primary"
-                    : m.available
-                      ? "border-border text-muted-foreground hover:border-primary/50"
-                      : "border-border/50 text-muted-foreground/40 cursor-not-allowed"
+                    : "border-border text-muted-foreground hover:border-primary/50"
                 }`}
               >
                 <m.icon className="h-5 w-5" />
                 <span className="font-medium">{m.label}</span>
-                {!m.available && <span className="text-[10px]">Em breve</span>}
               </button>
             ))}
           </div>
+          <p className="text-xs text-muted-foreground">
+            {payment === "cash"
+              ? "Tenha o valor em mãos. O entregador pode não ter troco."
+              : payment === "pix"
+                ? "Você receberá a chave PIX pelo WhatsApp."
+                : "O entregador levará a maquininha de cartão."}
+          </p>
         </section>
 
         {/* Summary */}
@@ -198,30 +183,17 @@ const Checkout = () => {
               <span>Entrega</span><span>R${currentDeliveryFee.toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-lg font-bold pt-1 border-t border-border">
-              <span>Total</span><span className="text-secondary">R${(subtotal - (subtotal * discount / 100) + currentDeliveryFee).toFixed(2)}</span>
+              <span>Total</span><span className="text-secondary">R${finalTotal.toFixed(2)}</span>
             </div>
           </div>
         </section>
 
-        {payment === "mercadopago" || payment === "pix" || payment === "credit" || payment === "debit" || payment === "cash" ? (
-          <MercadoPagoCheckout
-            amount={subtotal - (subtotal * discount / 100) + currentDeliveryFee}
-            orderId={`ORDER-${Date.now()}`}
-            customerName={form.name}
-            customerEmail={form.phone + "@hananori.local"}
-            customerPhone={form.phone}
-            paymentMethod={payment}
-            items={items}
-            onPaymentSuccess={(paymentId) => {
-              handleSubmit();
-            }}
-          />
-        ) : (
-          <button onClick={handleSubmit} disabled={submitting}
-            className="w-full rounded-full bg-primary py-4 text-base font-semibold text-primary-foreground glow-cherry transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
-            {submitting ? "Processando..." : "Confirmar Pedido"}
-          </button>
-        )}
+        {/* WhatsApp Button */}
+        <button onClick={handleSubmit}
+          className="w-full rounded-full bg-primary py-4 text-base font-semibold text-primary-foreground glow-cherry transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+          <MessageCircle className="h-5 w-5" />
+          Pedir via WhatsApp
+        </button>
       </div>
     </div>
   );
