@@ -1,0 +1,14 @@
+{
+  "orderId": "test-order-123",
+  "amount": 50.00,
+  "customerName": "Joao Silva",
+  "customerEmail": "joao@email.com",
+  "customerPhone": "48999999999",
+  "items": [
+    {
+      "product": { "name": "Temaki Camarão" },
+      "quantity": 1,
+      "unitPrice": 50
+    }
+  ]
+}

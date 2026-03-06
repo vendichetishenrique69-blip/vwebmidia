@@ -9,16 +9,16 @@ import { toast } from "sonner";
 
 const paymentMethods = [
   { id: "mercadopago", label: "Mercado Pago", icon: CreditCard, available: true },
-  { id: "pix", label: "PIX", icon: QrCode, available: false },
-  { id: "credit", label: "Crédito", icon: CreditCard, available: false },
-  { id: "debit", label: "Débito", icon: Smartphone, available: false },
-  { id: "cash", label: "Dinheiro", icon: Banknote, available: false },
+  { id: "pix", label: "PIX", icon: QrCode, available: true },
+  { id: "credit", label: "Crédito", icon: CreditCard, available: true },
+  { id: "debit", label: "Débito", icon: Smartphone, available: true },
+  { id: "cash", label: "Dinheiro", icon: Banknote, available: true },
 ];
 
 const Checkout = () => {
   const navigate = useNavigate();
   const { items, subtotal, deliveryFee, discount, couponCode, total, setDeliveryInfo, setDeliveryFee } = useCart();
-  const [payment, setPayment] = useState("mercadopago");
+  const [payment, setPayment] = useState<"mercadopago" | "pix" | "credit" | "debit" | "cash">("mercadopago");
   const [form, setForm] = useState({
     name: "", phone: "", street: "", number: "", neighborhood: "", complement: "",
   });
@@ -203,13 +203,14 @@ const Checkout = () => {
           </div>
         </section>
 
-        {payment === "mercadopago" ? (
+        {payment === "mercadopago" || payment === "pix" || payment === "credit" || payment === "debit" || payment === "cash" ? (
           <MercadoPagoCheckout
             amount={subtotal - (subtotal * discount / 100) + currentDeliveryFee}
             orderId={`ORDER-${Date.now()}`}
             customerName={form.name}
             customerEmail={form.phone + "@hananori.local"}
             customerPhone={form.phone}
+            paymentMethod={payment}
             items={items}
             onPaymentSuccess={(paymentId) => {
               handleSubmit();
