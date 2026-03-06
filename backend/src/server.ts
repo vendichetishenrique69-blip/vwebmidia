@@ -1,6 +1,6 @@
 // ==================== SERVIDOR HANA NORI ====================
-// Versão: 2.0 - Com Supabase Integration
-// Última atualização: 2026-03-06
+// Versão: 2.1 - Com Supabase Integration + Fix POST
+// Última atualização: 2026-03-06 - Force Vercel rebuild
 // ===============================================================
 
 // Carregar variáveis de ambiente PRIMEIRO, antes de qualquer import
