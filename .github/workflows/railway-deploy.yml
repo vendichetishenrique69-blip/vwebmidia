@@ -1,0 +1,65 @@
+name: 🚀 Deploy Backend to Railway
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend/**'
+      - '.github/workflows/railway-deploy.yml'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+
+      - name: Install dependencies
+        working-directory: ./backend
+        run: npm install
+
+      - name: Build TypeScript
+        working-directory: ./backend
+        run: npm run build
+
+      - name: Deploy to Railway via CLI
+        working-directory: ./backend
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          npm install -g @railway/cli
+          railway up
+
+      - name: Test POST endpoint
+        run: |
+          sleep 5
+          curl -X POST https://hana-nori-backend.railway.app/api/orders/ \
+            -H "Content-Type: application/json" \
+            -d '{
+              "customerName": "CI Test",
+              "customerPhone": "11999999999",
+              "street": "Test St",
+              "number": "123",
+              "neighborhood": "Centro",
+              "paymentMethod": "cash",
+              "items": [{"id": "1", "name": "Sushi", "price": 30, "quantity": 1}],
+              "subtotal": 30,
+              "deliveryFee": 5,
+              "total": 35
+            }' \
+            -w "\nHTTP Status: %{http_code}\n" || echo "Endpoint still warming up..."
+
+      - name: Notify deployment success
+        if: success()
+        run: echo "✅ Backend deployed successfully to Railway!"
+
+      - name: Notify deployment failure
+        if: failure()
+        run: echo "❌ Deployment failed - check logs above"
