@@ -1,39 +1,45 @@
 import { Router } from 'express';
-import { getAllOrders, getOrderById, createOrder, updateOrderStatus } from '../services/orders';
+import { getAllOrders, getOrderById, createOrder, updateOrderStatus, supabase } from '../services/orders';
 
 const router = Router();
+
+// Health check - Antes de qualquer outra rota
+router.get('/health', async (req, res) => {
+  try {
+    console.log('🏥 Health check para orders');
+    
+    // Tentar uma query simples no Supabase
+    const { error } = await supabase.from('whatsapp_orders').select('count').limit(0).single();
+    
+    if (error) {
+      console.log('❌ Erro no Supabase:', error.message);
+      return res.status(200).json({ 
+        status: 'error',
+        message: 'Supabase connection failed',
+        error: error.message
+      });
+    }
+    
+    console.log('✅ Supabase OK');
+    return res.json({ 
+      status: 'ok',
+      message: 'Orders service and Supabase connected',
+      database: 'whatsapp_orders',
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error('❌ Health check error:', error);
+    res.status(200).json({ 
+      status: 'error',
+      message: String(error)
+    });
+  }
+});
 
 // GET /api/orders - Listar todos os pedidos
 router.get('/', async (req, res) => {
   try {
-    console.log('🔍 GET /api/orders - Query params:', req.query);
-    
-    // Se vem ?status=health, fazer health check
-    if (req.query.status === 'health') {
-      console.log('📋 Health check solicitado');
-      const { supabase } = await import('../services/orders');
-      
-      // Tentar uma query simples
-      const { error } = await supabase.from('whatsapp_orders').select('count').limit(0).single();
-      
-      if (error) {
-        console.log('❌ Erro no Supabase:', error.message);
-        return res.status(200).json({ 
-          status: 'error',
-          message: error.message,
-          details: error.details
-        });
-      }
-      
-      console.log('✅ Health check OK');
-      return res.json({ 
-        status: 'ok',
-        message: 'Conexão com Supabase OK',
-        database: 'whatsapp_orders'
-      });
-    }
-    
-    // Caso contrário, retornar lista de pedidos
+    console.log('🔍 GET /api/orders - Listando pedidos');
     const orders = await getAllOrders();
     res.json(orders);
   } catch (error) {
