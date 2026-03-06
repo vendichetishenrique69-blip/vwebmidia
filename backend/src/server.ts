@@ -56,6 +56,11 @@ const PORT = process.env.PORT || 3001;
 app.use(cors());
 app.use(express.json());
 
+// SUPER SIMPLE TEST - This should always work
+app.get('/test-simple', (req, res) => {
+  res.send('OK - Simple Test Works!');
+});
+
 // Inicializar banco de dados
 initDatabase();
 
