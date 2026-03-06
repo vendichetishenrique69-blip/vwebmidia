@@ -80,12 +80,13 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// Iniciar servidor apenas se não estiver em ambiente serverless (Vercel)
-if (process.env.NODE_ENV !== 'production') {
-  app.listen(PORT, () => {
-    console.log(`🚀 Servidor rodando na porta ${PORT}`);
-    console.log(`📍 http://localhost:${PORT}`);
-  });
-}
+// Iniciar servidor
+const PORT_NUM = process.env.PORT ? parseInt(process.env.PORT, 10) : 3001;
+const server = app.listen(PORT_NUM, () => {
+  console.log(`🚀 Servidor rodando na porta ${PORT_NUM}`);
+  console.log(`📍 http://localhost:${PORT_NUM}`);
+  console.log(`🌍 NODE_ENV: ${process.env.NODE_ENV}`);
+  console.log(`📊 Supabase conectado: ${process.env.SUPABASE_URL ? 'Sim ✓' : 'Não ✗'}`);
+});
 
 export default app;
