@@ -1,0 +1,41 @@
+{
+  "project_id": "your-project-id",
+  "api": {
+    "port": 54321,
+    "schemas": ["public"],
+    "max_rows": 10000
+  },
+  "db": {
+    "port": 54322,
+    "major_version": 15,
+    "test_seed": "seed.sql"
+  },
+  "realtime": {
+    "enabled": true,
+    "max_bytes_per_second": 1000000,
+    "max_connections": 20000,
+    "max_events_per_second": 1000
+  },
+  "edge_runtime": {
+    "project_id": "your-project-id",
+    "enabled": true
+  },
+  "functions": [
+    {
+      "import_map": "import_map.json"
+    }
+  ],
+  "auth": {
+    "enable_signup": true,
+    "enable_anonymous_signups": false,
+    "mfa": {
+      "max_enrolled_factors": 10
+    },
+    "password_requirements": {
+      "min_length": 8
+    }
+  },
+  "storage": {
+    "file_size_limit": 52428800
+  }
+}

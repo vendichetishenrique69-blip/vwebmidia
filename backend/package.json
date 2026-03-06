@@ -7,7 +7,10 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "migrate": "node src/database/seed.js"
+    "migrate": "node src/database/seed.js",
+    "supabase:deploy": "tsx src/scripts/deploySupabase.ts",
+    "supabase:functions": "tsx src/scripts/deployEdgeFunctions.ts",
+    "supabase:all": "tsx src/scripts/deploySupabase.ts && tsx src/scripts/deployEdgeFunctions.ts"
   },
   "keywords": [
     "delivery",
@@ -17,6 +20,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@supabase/supabase-js": "^2.43.4",
     "axios": "^1.13.6",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",

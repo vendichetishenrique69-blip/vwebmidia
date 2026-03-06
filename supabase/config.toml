@@ -1,0 +1,98 @@
+{
+  "project_id": "YOUR_PROJECT_ID",
+  "api": {
+    "port": 54321,
+    "schemas": ["public", "realtime", "graphql_public"],
+    "max_rows": 1000
+  },
+  "db": {
+    "port": 54322,
+    "major_version": 15,
+    "seed_file": "migrations/002_seed_data.sql"
+  },
+  "realtime": {
+    "enabled": true,
+    "max_bytes_per_second": 1000000,
+    "max_connections": 20000,
+    "max_events_per_second": 1000,
+    "max_payload_bytes": 131072
+  },
+  "storage": {
+    "file_size_limit": 52428800,
+    "s3": {
+      "region": "us-east-1",
+      "bucket": "stub",
+      "root_path": "storage"
+    }
+  },
+  "auth": {
+    "enable_signup": true,
+    "enable_anonymous_signups": false,
+    "jwt": {
+      "exp": 3600,
+      "aud": "authenticated",
+      "secret": "your-super-secret-jwt-token-with-at-least-32-characters-long"
+    },
+    "mfa": {
+      "max_enrolled_factors": 10
+    },
+    "password_requirements": {
+      "min_length": 6
+    },
+    "external": {
+      "apple": {
+        "enabled": false
+      },
+      "azure": {
+        "enabled": false
+      },
+      "facebook": {
+        "enabled": false
+      },
+      "github": {
+        "enabled": true
+      },
+      "gitlab": {
+        "enabled": false
+      },
+      "google": {
+        "enabled": true
+      },
+      "keycloak": {
+        "enabled": false
+      },
+      "linkedin": {
+        "enabled": false
+      },
+      "linkedin_oidc": {
+        "enabled": false
+      },
+      "notion": {
+        "enabled": false
+      },
+      "slack": {
+        "enabled": false
+      },
+      "spotify": {
+        "enabled": false
+      },
+      "twitch": {
+        "enabled": false
+      },
+      "twitter": {
+        "enabled": false
+      },
+      "workos": {
+        "enabled": false
+      }
+    }
+  },
+  "functions": [
+    {
+      "import_map": "functions/import_map.json"
+    }
+  ],
+  "vector": {
+    "enabled": false
+  }
+}
