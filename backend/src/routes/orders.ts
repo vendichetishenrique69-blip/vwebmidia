@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getAllOrders, getOrderById, createOrder, updateOrderStatus, supabase } from '../services/orders';
+import { getAllOrders, getOrderById, createOrder, updateOrderStatus, getSupabaseClient } from '../services/orders';
 
 const router = Router();
 
@@ -29,6 +29,7 @@ router.get('/health', async (req, res) => {
   try {
     console.log('✅ Health check for orders endpoint');
     
+    const supabase = getSupabaseClient();
     const { data, error } = await supabase
       .from('whatsapp_orders')
       .select('count')

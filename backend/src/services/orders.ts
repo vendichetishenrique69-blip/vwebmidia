@@ -12,15 +12,18 @@ console.log('🔐 Service Role Key:', serviceRoleKey.substring(0, 20) + '...');
 
 let supabase: ReturnType<typeof createClient> | null = null;
 
-try {
-  supabase = createClient(supabaseUrl, serviceRoleKey);
-  console.log('✅ Supabase client criado com sucesso');
-} catch (error) {
-  console.error('❌ Erro ao criar Supabase client:', error);
-  // Continue mesmo com erro
+// Lazy initialization - só criar quando necessário
+export function getSupabaseClient() {
+  if (!supabase) {
+    console.log('🔨 Inicializando Supabase client...');
+    supabase = createClient(supabaseUrl, serviceRoleKey);
+    console.log('✅ Supabase client criado com sucesso');
+  }
+  return supabase;
 }
 
-export { supabase };
+// Export para compatibilidade com código antigo
+export const supabase = null; // Placeholder
 
 export interface Order {
   id: string;
@@ -50,7 +53,8 @@ export interface Order {
 
 export async function getAllOrders(): Promise<Order[]> {
   try {
-    const { data, error } = await supabase
+    const client = getSupabaseClient();
+    const { data, error } = await client
       .from('whatsapp_orders')
       .select('*')
       .order('created_at', { ascending: false });
@@ -65,7 +69,8 @@ export async function getAllOrders(): Promise<Order[]> {
 
 export async function getOrderById(id: string): Promise<Order | null> {
   try {
-    const { data, error } = await supabase
+    const client = getSupabaseClient();
+    const { data, error } = await client
       .from('whatsapp_orders')
       .select('*')
       .eq('id', id)
@@ -88,7 +93,8 @@ export async function createOrder(order: Omit<Order, 'id' | 'created_at' | 'upda
     console.log('🟢 [createOrder] ID generated:', id);
     console.log('🟢 [createOrder] Calling supabase.from().insert()');
 
-    const { data, error } = await supabase
+    const client = getSupabaseClient();
+    const { data, error } = await client
       .from('whatsapp_orders')
       .insert([
         {
@@ -118,7 +124,8 @@ export async function createOrder(order: Omit<Order, 'id' | 'created_at' | 'upda
 
 export async function updateOrderStatus(id: string, status: string): Promise<Order | null> {
   try {
-    const { data, error } = await supabase
+    const client = getSupabaseClient();
+    const { data, error } = await client
       .from('whatsapp_orders')
       .update({ status, updated_at: new Date().toISOString() })
       .eq('id', id)
