@@ -1,19 +1,29 @@
-FROM node:20.14.0-alpine
+FROM node:20.14.0-alpine AS builder
 
 WORKDIR /app
 
-# Cache bust for full rebuild - 2026-03-06T20:10
-RUN npm ci --omit=dev
-
-# Copy backend source code
-COPY backend/src ./src
+# Install all dependencies needed to compile TypeScript.
+COPY backend/package*.json ./
 COPY backend/tsconfig.json ./
+RUN npm ci
 
-# Build TypeScript
+# Copy source and build the app.
+COPY backend/src ./src
 RUN npm run build
 
-# Expose port
+FROM node:20.14.0-alpine AS runner
+
+WORKDIR /app
+ENV NODE_ENV=production
+
+# Install only runtime dependencies for the final image.
+COPY backend/package*.json ./
+RUN npm ci --omit=dev
+
+# Copy compiled output from the builder stage.
+COPY --from=builder /app/dist ./dist
+
 EXPOSE 3000
 
-# Start server
-CMD ["npm", "start"]
+# Start directly with Node to avoid npm runtime warnings.
+CMD ["node", "dist/server.js"]
