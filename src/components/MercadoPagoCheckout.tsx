@@ -107,7 +107,7 @@ export const MercadoPagoCheckout = ({
             ...(paymentMethod === "debit" && { excluded: ["credit_card", "boleto", "pix"] }),
           },
         },
-        onSubmit: self.handlePaymentSubmit,
+        onSubmit: handlePaymentSubmit,
         onReady: () => {
           console.log('✅ Payment Brick pronto');
           setBrickLoaded(true);

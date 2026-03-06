@@ -742,7 +742,7 @@ function SecurityModal({ onClose, token }: { onClose: () => void; token: string 
                   placeholder="Digite o código de 6 dígitos"
                   value={verify2FACode}
                   onChange={(e) => setVerify2FACode(e.target.value.slice(0, 6))}
-                  maxLength="6"
+                  maxLength={6}
                   className="w-full px-4 py-2 border border-border rounded-lg bg-muted focus:border-primary outline-none text-sm text-center text-2xl tracking-widest"
                   required
                 />

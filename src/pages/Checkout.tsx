@@ -159,7 +159,7 @@ const Checkout = () => {
             {paymentMethods.map(m => (
               <button key={m.id}
                 disabled={!m.available}
-                onClick={() => m.available && setPayment(m.id)}
+                onClick={() => m.available && setPayment(m.id as typeof payment)}
                 className={`flex flex-col items-center gap-1.5 rounded-lg border p-3 text-sm transition-all ${
                   payment === m.id
                     ? "border-primary bg-primary/10 text-primary"
