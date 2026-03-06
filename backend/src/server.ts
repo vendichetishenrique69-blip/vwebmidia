@@ -53,12 +53,14 @@ app.use(express.json());
 // Inicializar banco de dados
 initDatabase();
 
-// Rotas
+// Root endpoint
 app.get('/', (req, res) => {
+  console.log('🔵 GET / called');
   res.json({ 
     message: 'Hana Nori Delivery API',
     version: '1.0.0',
-    status: 'running'
+    status: 'running',
+    timestamp: new Date().toISOString()
   });
 });
 
