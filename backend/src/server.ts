@@ -3,7 +3,18 @@ import dotenv from 'dotenv';
 import path from 'path';
 
 // Configurar dotenv com caminho explícito
-const envPath = path.resolve(__dirname, '../.env');
+// Em produção: tenta .env.production, depois .env
+// Em desenvolvimento: tenta .env.local, depois .env
+let envPath: string;
+if (process.env.NODE_ENV === 'production') {
+  envPath = path.resolve(__dirname, '../.env.production');
+} else {
+  envPath = path.resolve(__dirname, '../.env.local');
+  if (!require('fs').existsSync(envPath)) {
+    envPath = path.resolve(__dirname, '../.env');
+  }
+}
+
 console.log('📝 Carregando .env de:', envPath);
 const result = dotenv.config({ path: envPath });
 
