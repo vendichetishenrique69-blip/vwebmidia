@@ -21,6 +21,21 @@ export interface PaymentData {
 
 export async function createPaymentPreference(paymentData: PaymentData) {
   try {
+    // Validar token de acesso
+    if (!process.env.MERCADO_PAGO_ACCESS_TOKEN) {
+      throw new Error('Token do Mercado Pago não configurado. Verifique a variável MERCADO_PAGO_ACCESS_TOKEN');
+    }
+
+    // Validar dados necessários
+    if (!paymentData.amount || paymentData.amount <= 0) {
+      throw new Error('Valor do pagamento inválido');
+    }
+
+    const cleanPhone = paymentData.customerPhone.replace(/\D/g, '');
+    if (cleanPhone.length < 10) {
+      throw new Error('Telefone do cliente inválido');
+    }
+
     const preference = {
       items: [
         {
@@ -35,7 +50,7 @@ export async function createPaymentPreference(paymentData: PaymentData) {
         email: paymentData.customerEmail,
         phone: {
           area_code: '55',
-          number: paymentData.customerPhone.replace(/\D/g, ''),
+          number: cleanPhone,
         },
       },
       back_urls: {
@@ -45,19 +60,28 @@ export async function createPaymentPreference(paymentData: PaymentData) {
       },
       auto_return: 'approved' as const,
       external_reference: paymentData.orderId,
-      notification_url: `${process.env.BACKEND_URL || 'http://localhost:3001'}/api/webhooks/mercadopago`,
+      notification_url: `${process.env.BACKEND_URL || 'http://localhost:3001'}/api/payment/webhook`,
     };
 
     const payment = new Payment(mercadopago);
     const response = await payment.create({ body: preference });
+
+    if (!response.id || !(response as any).init_point) {
+      throw new Error('Resposta inválida do Mercado Pago: faltam campos necessários');
+    }
 
     return {
       preferenceId: response.id,
       initPoint: (response as any).init_point,
     };
   } catch (error) {
-    console.error('Erro ao criar preferência de pagamento:', error);
-    throw new Error('Falha ao processar pagamento');
+    const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido ao criar preferência de pagamento';
+    console.error('Erro ao criar preferência de pagamento:', {
+      error: errorMessage,
+      stack: error instanceof Error ? error.stack : null,
+      timestamp: new Date().toISOString(),
+    });
+    throw new Error(errorMessage);
   }
 }
 

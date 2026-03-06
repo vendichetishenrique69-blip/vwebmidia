@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { X, Plus, Minus } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import type { Product, ProteinOption, Extra } from "@/data/menu";
 import { useCart } from "@/contexts/CartContext";
 import UpsellModal from "./UpsellModal";
@@ -58,6 +58,9 @@ const ProductCustomizationModal = ({ product, open, onClose }: Props) => {
         <DialogContent className="max-h-[90vh] overflow-y-auto border-border bg-card sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-display text-xl">{product.name}</DialogTitle>
+            <DialogDescription>
+              Customize seu pedido selecionando proteína e extras
+            </DialogDescription>
           </DialogHeader>
 
           <img src={product.image} alt={product.name} className="w-full rounded-lg aspect-video object-cover" />

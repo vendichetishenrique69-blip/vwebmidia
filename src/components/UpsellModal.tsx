@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { upsellProducts } from "@/data/menu";
 import { useCart } from "@/contexts/CartContext";
 import { Plus } from "lucide-react";
@@ -26,6 +26,9 @@ const UpsellModal = ({ open, onClose }: Props) => {
       <DialogContent className="border-border bg-card sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-display text-lg">Complete seu pedido ✨</DialogTitle>
+          <DialogDescription>
+            Adicione itens extras ao seu pedido para deixar ainda melhor
+          </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3">
           {upsellProducts.map(p => (
