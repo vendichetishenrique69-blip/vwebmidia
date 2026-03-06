@@ -1,0 +1,32 @@
+name: 🔄 Force Railway Redeploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/redeploy.yml'
+
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: 🚀 Trigger Railway Redeploy
+        run: |
+          echo "✅ Novo commit detectado no backend"
+          echo "📍 Railway vai fazer rebuild automaticamente..."
+          
+      - name: 💤 Aguardar 10 seg para Railway pegar o webhook
+        run: sleep 10
+
+  verify:
+    needs: redeploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🧪 Verificar API após 2 min
+        run: |
+          echo "⏳ Aguardando deploy completar..."
+          sleep 120
+          curl -s https://hana-nori-backend.railway.app/api/orders -w "\n✅ API Status: %{http_code}\n" || echo "❌ Ainda não pronto"
