@@ -2,10 +2,7 @@ FROM node:20.14.0-alpine
 
 WORKDIR /app
 
-# Copy package files from backend
-COPY backend/package*.json ./
-
-# Install dependencies (production only)
+# Cache bust for full rebuild - 2026-03-06T20:10
 RUN npm ci --omit=dev
 
 # Copy backend source code
