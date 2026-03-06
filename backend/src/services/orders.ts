@@ -80,7 +80,13 @@ export async function createOrder(order: Omit<Order, 'id' | 'created_at' | 'upda
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      console.error('Erro Supabase ao criar pedido:', error.message, error.details);
+      if (error.message.includes('whatsapp_orders')) {
+        console.error('⚠️ Tabela whatsapp_orders pode não existir. Execute a migração SQL no Supabase Dashboard.');
+      }
+      throw error;
+    }
     return data as Order;
   } catch (error) {
     console.error('Erro ao criar pedido:', error);

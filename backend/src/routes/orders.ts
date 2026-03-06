@@ -77,13 +77,14 @@ router.post('/', async (req, res) => {
     });
 
     if (!newOrder) {
-      return res.status(500).json({ error: 'Erro ao criar pedido' });
+      console.error('Falha ao criar pedido no banco - createOrder retornou null');
+      return res.status(500).json({ error: 'Erro ao criar pedido no banco de dados' });
     }
 
     res.status(201).json(newOrder);
   } catch (error) {
     console.error('Erro ao criar pedido:', error);
-    res.status(500).json({ error: 'Erro ao criar pedido' });
+    res.status(500).json({ error: 'Erro ao criar pedido', details: String(error) });
   }
 });
 
