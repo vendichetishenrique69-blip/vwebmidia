@@ -1,0 +1,2 @@
+Force Rebuild Timestamp: 2026-03-06T20:00:00Z
+This file forces Vercel to recognize the project as changed and perform a complete rebuild.

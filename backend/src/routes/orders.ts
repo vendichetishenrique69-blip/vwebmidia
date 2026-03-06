@@ -88,6 +88,7 @@ router.get('/:id', async (req, res) => {
 
 // POST /api/orders - Criar novo pedido
 router.post('/', async (req, res) => {
+  console.log('🟠 [POST] Request received at:', new Date().toISOString());
   try {
     console.log('📝 POST /api/orders - Raw body:', req.body);
     

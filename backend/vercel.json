@@ -1,7 +1,8 @@
 {
   "version": 2,
-  "buildCommand": "npm run build",
+  "buildCommand": "npm run build && echo 'Build complete'",
   "outputDirectory": "dist",
+  "cleanUrls": true,
   "env": {
     "NODE_ENV": "production",
     "SUPABASE_URL": "https://swgyebiyktipadhastph.supabase.co",
