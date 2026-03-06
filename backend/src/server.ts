@@ -65,15 +65,25 @@ app.get('/', (req, res) => {
   });
 });
 
+console.log('📌 Registrando rotas:');
 app.use('/api/auth', authRouter);
+console.log('  ✅ /api/auth');
 app.use('/api/admin', adminRouter);
+console.log('  ✅ /api/admin');
 app.use('/api/products', productsRouter);
+console.log('  ✅ /api/products');
 app.use('/api/categories', categoriesRouter);
+console.log('  ✅ /api/categories');
 app.use('/api/coupons', couponsRouter);
+console.log('  ✅ /api/coupons');
 app.use('/api/promotions', promotionsRouter);
+console.log('  ✅ /api/promotions');
 app.use('/api/orders', ordersRouter);
+console.log('  ✅ /api/orders');
 app.use('/api/payment', paymentRouter);
+console.log('  ✅ /api/payment');
 app.use('/api/delivery', deliveryRouter);
+console.log('  ✅ /api/delivery');
 
 // Health check
 app.get('/health', (req, res) => {
