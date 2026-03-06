@@ -58,7 +58,8 @@ app.get('/', (req, res) => {
   console.log('🔵 GET / called');
   res.json({ 
     message: 'Hana Nori Delivery API',
-    version: '1.0.0',
+    version: '2.1',
+    build: new Date('2026-03-06T19:50:00Z').toISOString(),
     status: 'running',
     timestamp: new Date().toISOString()
   });
