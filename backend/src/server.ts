@@ -96,6 +96,22 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+// Debug endpoint
+app.get('/debug', (req, res) => {
+  res.json({ 
+    env: process.env.NODE_ENV,
+    port: PORT_NUM,
+    supabase_url: process.env.SUPABASE_URL ? '✓' : '✗',
+    version: '2.2-fix'
+  });
+});
+
+// 404 Catch All
+app.use((req, res) => {
+  console.log(`❌ 404 Not Found: ${req.method} ${req.path}`);
+  res.status(404).json({ error: 'Not Found', path: req.path, method: req.method });
+});
+
 // Iniciar servidor
 const PORT_NUM = process.env.PORT ? parseInt(process.env.PORT, 10) : 3001;
 const server = app.listen(PORT_NUM, () => {
