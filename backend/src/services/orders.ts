@@ -71,8 +71,12 @@ export async function getOrderById(id: string): Promise<Order | null> {
 
 export async function createOrder(order: Omit<Order, 'id' | 'created_at' | 'updated_at'>): Promise<Order | null> {
   try {
+    console.log('🟢 [createOrder] Starting...');
     const id = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
     const now = new Date().toISOString();
+
+    console.log('🟢 [createOrder] ID generated:', id);
+    console.log('🟢 [createOrder] Calling supabase.from().insert()');
 
     const { data, error } = await supabase
       .from('whatsapp_orders')
@@ -88,15 +92,16 @@ export async function createOrder(order: Omit<Order, 'id' | 'created_at' | 'upda
       .single();
 
     if (error) {
-      console.error('Erro Supabase ao criar pedido:', error.message, error.details);
+      console.error('🔴 [createOrder] Supabase error:', error.message, error.details);
       if (error.message.includes('whatsapp_orders')) {
-        console.error('⚠️ Tabela whatsapp_orders pode não existir. Execute a migração SQL no Supabase Dashboard.');
+        console.error('⚠️ Tabela whatsapp_orders pode não existir.');
       }
       throw error;
     }
+    console.log('🟢 [createOrder] Success! ID:', id);
     return data as Order;
   } catch (error) {
-    console.error('Erro ao criar pedido:', error);
+    console.error('🔴 [createOrder] Exception:', error);
     return null;
   }
 }
