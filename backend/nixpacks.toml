@@ -1,0 +1,5 @@
+[build]
+builder = "node"
+
+[build.environment]
+NIXPACKS_NODE_VERSION = "20.14.0"
