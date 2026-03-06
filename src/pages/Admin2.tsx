@@ -455,7 +455,7 @@ function SecurityModal({ onClose, token }: { onClose: () => void; token: string 
   const [passwordMessage, setPasswordMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // 2FA state
-  const [twoFAStep, setTwoFAStep] = useState<"menu" | "setup" | "verify">("menu");
+  const [twoFAStep, setTwoFAStep] = useState<"menu" | "setup" | "verify" | "disable">("menu");
   const [qrCode, setQrCode] = useState<string>("");
   const [secret, setSecret] = useState<string>("");
   const [verify2FACode, setVerify2FACode] = useState("");
