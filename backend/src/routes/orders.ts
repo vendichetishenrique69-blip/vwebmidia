@@ -3,8 +3,23 @@ import { getAllOrders, getOrderById, createOrder, updateOrderStatus, supabase } 
 
 const router = Router();
 
-// ⚠️ CRITICAL: Health check MUST be first and explicit
-// Otherwise /:id will match /health
+// ⚠️ CRITICAL: Must define specific routes BEFORE generic :id routes
+// Order matters - Express evaluates routes in order defined
+
+// Debug endpoint
+router.get('/debug', async (req, res) => {
+  res.json({
+    status: 'debug',
+    env: {
+      NODE_ENV: process.env.NODE_ENV,
+      SUPABASE_URL: process.env.SUPABASE_URL ? 'SET' : 'NOT SET',
+      SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY ? 'SET' : 'NOT SET'
+    },
+    message: 'Debug info'
+  });
+});
+
+// Health check
 router.get('/health', async (req, res) => {
   try {
     console.log('✅ Health check for orders endpoint');
@@ -35,19 +50,6 @@ router.get('/health', async (req, res) => {
       message: String(error)
     });
   }
-});
-
-// GET /api/orders/debug - Debug endpoint to check configuration
-router.get('/debug', async (req, res) => {
-  res.json({
-    status: 'debug',
-    env: {
-      NODE_ENV: process.env.NODE_ENV,
-      SUPABASE_URL: process.env.SUPABASE_URL ? 'SET' : 'NOT SET',
-      SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY ? 'SET' : 'NOT SET'
-    },
-    message: 'Debug info'
-  });
 });
 
 // GET /api/orders - List all orders  
