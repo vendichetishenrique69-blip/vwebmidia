@@ -1,4 +1,4 @@
-import { supabaseAdmin } from './src/lib/supabase';
+import { supabaseAdmin } from '../lib/supabase';
 import fs from 'fs';
 import path from 'path';
 

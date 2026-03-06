@@ -55,10 +55,14 @@ async function runMigration(name: string, sqlFile: string) {
     const sql = fs.readFileSync(sqlPath, 'utf-8');
 
     // Executar SQL
-    const { error } = await supabase.rpc('exec_sql', { sql_text: sql }).catch(() => {
+    let error: any = null;
+    try {
+      const result = await supabase.rpc('exec_sql', { sql_text: sql });
+      error = result.error;
+    } catch (e) {
       // Se RPC não existir, usar query direto
-      return supabase.from('_migrations').select('*').limit(0);
-    });
+      console.warn('RPC exec_sql não disponível, usando fallback');
+    }
 
     if (error) {
       console.warn(`⚠️  ${name} (verificar manualmente no SQL Editor)`);

@@ -37,7 +37,6 @@ export function createSupabaseClient(accessToken?: string) {
     client.auth.setSession({
       access_token: accessToken,
       refresh_token: '',
-      user: null as any,
     });
   }
 
