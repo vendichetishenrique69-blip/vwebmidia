@@ -28,16 +28,18 @@ export const MercadoPagoCheckout = ({
 }: MercadoPagoCheckoutProps) => {
   const [loading, setLoading] = useState(false);
   const MP_PUBLIC_KEY = import.meta.env.VITE_MERCADO_PAGO_PUBLIC_KEY || '';
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
   useEffect(() => {
-    // Carrega script do Mercado Pago
-    if (!window.MercadoPago) {
+    // Carrega script do Mercado Pago (versão 2)
+    if (!window.MercadoPago && MP_PUBLIC_KEY) {
       const script = document.createElement('script');
       script.src = 'https://sdk.mercadopago.com/js/v2';
       script.async = true;
       script.onload = () => {
         if (window.MercadoPago) {
-          window.MercadoPago.setPublishableKey(MP_PUBLIC_KEY);
+          // Nova forma de inicializar MercadoPago v2
+          window.MercadoPago = new window.MercadoPago(MP_PUBLIC_KEY);
         }
       };
       document.head.appendChild(script);
@@ -52,8 +54,8 @@ export const MercadoPagoCheckout = ({
 
     setLoading(true);
     try {
-      // Criar preferência de pagamento
-      const response = await fetch('/api/payment/create', {
+      // Criar preferência de pagamento via backend
+      const response = await fetch(`${API_URL}/payment/create`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
