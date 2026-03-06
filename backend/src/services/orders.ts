@@ -1,0 +1,106 @@
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = process.env.SUPABASE_URL ||  'https://swgyebiyktipadhastph.supabase.co';
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3Z3llYml5a3RpcGFkaGFzdHBoIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTcwMzY4OTAwMCwiZXhwIjoxNzM3Mjg5MDAwfQ.WODhN76B7nLpKQqBHi8k2DrNdQzVyKglXQ_qAFNpvf0';
+
+export const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+export interface Order {
+  id: string;
+  customer_name: string;
+  customer_phone: string;
+  street: string;
+  number: string;
+  neighborhood: string;
+  complement?: string;
+  payment_method: string;
+  subtotal: number;
+  delivery_fee: number;
+  discount: number;
+  total: number;
+  coupon_code?: string;
+  status: 'received' | 'preparing' | 'out_for_delivery' | 'delivered' | 'cancelled';
+  created_at: string;
+  updated_at: string;
+  items: Array<{
+    id: string;
+    name: string;
+    quantity: number;
+    price: number;
+    subtotal: number;
+  }>;
+}
+
+export async function getAllOrders(): Promise<Order[]> {
+  try {
+    const { data, error } = await supabase
+      .from('orders')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    return (data || []) as Order[];
+  } catch (error) {
+    console.error('Erro ao buscar pedidos:', error);
+    return [];
+  }
+}
+
+export async function getOrderById(id: string): Promise<Order | null> {
+  try {
+    const { data, error } = await supabase
+      .from('orders')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (error) throw error;
+    return data as Order;
+  } catch (error) {
+    console.error('Erro ao buscar pedido:', error);
+    return null;
+  }
+}
+
+export async function createOrder(order: Omit<Order, 'id' | 'created_at' | 'updated_at'>): Promise<Order | null> {
+  try {
+    const id = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    const now = new Date().toISOString();
+
+    const { data, error } = await supabase
+      .from('orders')
+      .insert([
+        {
+          id,
+          ...order,
+          created_at: now,
+          updated_at: now
+        }
+      ])
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data as Order;
+  } catch (error) {
+    console.error('Erro ao criar pedido:', error);
+    return null;
+  }
+}
+
+export async function updateOrderStatus(id: string, status: string): Promise<Order | null> {
+  try {
+    const { data, error } = await supabase
+      .from('orders')
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data as Order;
+  } catch (error) {
+    console.error('Erro ao atualizar status:', error);
+    return null;
+  }
+}

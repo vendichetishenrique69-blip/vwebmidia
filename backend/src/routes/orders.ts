@@ -1,44 +1,12 @@
 import { Router } from 'express';
-import { dbPaths, readData, writeData } from '../database/init';
-import crypto from 'crypto';
+import { getAllOrders, getOrderById, createOrder, updateOrderStatus } from '../services/orders';
 
 const router = Router();
 
-interface Order {
-  id: string;
-  customer_name: string;
-  customer_phone: string;
-  street: string;
-  number: string;
-  neighborhood: string;
-  complement?: string;
-  payment_method: string;
-  subtotal: number;
-  delivery_fee: number;
-  discount: number;
-  total: number;
-  coupon_code?: string;
-  status: string;
-  created_at: string;
-  updated_at: string;
-  items?: any[];
-}
-
 // GET /api/orders - Listar todos os pedidos
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   try {
-    const { status, limit = 50 } = req.query;
-    
-    let orders = readData<Order>(dbPaths.orders);
-    
-    if (status) {
-      orders = orders.filter(o => o.status === status);
-    }
-    
-    orders = orders
-      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-      .slice(0, Number(limit));
-    
+    const orders = await getAllOrders();
     res.json(orders);
   } catch (error) {
     console.error('Erro ao buscar pedidos:', error);
@@ -47,11 +15,10 @@ router.get('/', (req, res) => {
 });
 
 // GET /api/orders/:id - Buscar pedido por ID
-router.get('/:id', (req, res) => {
+router.get('/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const orders = readData<Order>(dbPaths.orders);
-    const order = orders.find(o => o.id === id);
+    const order = await getOrderById(id);
     
     if (!order) {
       return res.status(404).json({ error: 'Pedido não encontrado' });
@@ -65,7 +32,7 @@ router.get('/:id', (req, res) => {
 });
 
 // POST /api/orders - Criar novo pedido
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   try {
     const {
       customerName,
@@ -92,11 +59,7 @@ router.post('/', (req, res) => {
       return res.status(400).json({ error: 'Pedido deve conter ao menos um item' });
     }
     
-    // Gerar ID único para o pedido
-    const orderId = crypto.randomBytes(8).toString('hex');
-    
-    const newOrder: Order = {
-      id: orderId,
+    const newOrder = await createOrder({
       customer_name: customerName,
       customer_phone: customerPhone,
       street,
@@ -110,20 +73,14 @@ router.post('/', (req, res) => {
       total,
       coupon_code: couponCode,
       status: 'received',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
       items
-    };
-    
-    const orders = readData<Order>(dbPaths.orders);
-    orders.push(newOrder);
-    writeData(dbPaths.orders, orders);
-    
-    res.status(201).json({ 
-      success: true, 
-      orderId,
-      order: newOrder
     });
+
+    if (!newOrder) {
+      return res.status(500).json({ error: 'Erro ao criar pedido' });
+    }
+
+    res.status(201).json(newOrder);
   } catch (error) {
     console.error('Erro ao criar pedido:', error);
     res.status(500).json({ error: 'Erro ao criar pedido' });
@@ -131,30 +88,27 @@ router.post('/', (req, res) => {
 });
 
 // PATCH /api/orders/:id/status - Atualizar status do pedido
-router.patch('/:id/status', (req, res) => {
+router.patch('/:id/status', async (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
-    
+
+    if (!status) {
+      return res.status(400).json({ error: 'Status é obrigatório' });
+    }
+
     const validStatuses = ['received', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'];
-    
     if (!validStatuses.includes(status)) {
       return res.status(400).json({ error: 'Status inválido' });
     }
-    
-    const orders = readData<Order>(dbPaths.orders);
-    const orderIndex = orders.findIndex(o => o.id === id);
-    
-    if (orderIndex === -1) {
+
+    const updated = await updateOrderStatus(id, status);
+
+    if (!updated) {
       return res.status(404).json({ error: 'Pedido não encontrado' });
     }
-    
-    orders[orderIndex].status = status;
-    orders[orderIndex].updated_at = new Date().toISOString();
-    
-    writeData(dbPaths.orders, orders);
-    
-    res.json(orders[orderIndex]);
+
+    res.json(updated);
   } catch (error) {
     console.error('Erro ao atualizar status:', error);
     res.status(500).json({ error: 'Erro ao atualizar status' });
@@ -162,39 +116,20 @@ router.patch('/:id/status', (req, res) => {
 });
 
 // GET /api/orders/:id/tracking - Obter status de rastreamento
-router.get('/:id/tracking', (req, res) => {
+router.get('/:id/tracking', async (req, res) => {
   try {
     const { id } = req.params;
-    const orders = readData<Order>(dbPaths.orders);
-    const order = orders.find(o => o.id === id);
+    const order = await getOrderById(id);
     
     if (!order) {
       return res.status(404).json({ error: 'Pedido não encontrado' });
     }
     
-    const statusMap: { [key: string]: number } = {
-      'received': 1,
-      'preparing': 2,
-      'out_for_delivery': 3,
-      'delivered': 4,
-      'cancelled': 0
-    };
-    
-    const currentStep = statusMap[order.status] || 0;
-    
-    const steps = [
-      { label: 'Pedido recebido', emoji: '📋', done: currentStep >= 1 },
-      { label: 'Preparando', emoji: '👨‍🍳', done: currentStep >= 2 },
-      { label: 'Saiu para entrega', emoji: '🛵', done: currentStep >= 3 },
-      { label: 'Entregue', emoji: '✅', done: currentStep >= 4 },
-    ];
-    
     res.json({
-      orderId: id,
+      id: order.id,
       status: order.status,
-      steps,
-      createdAt: order.created_at,
-      updatedAt: order.updated_at
+      customerName: order.customer_name,
+      items: order.items
     });
   } catch (error) {
     console.error('Erro ao buscar rastreamento:', error);
