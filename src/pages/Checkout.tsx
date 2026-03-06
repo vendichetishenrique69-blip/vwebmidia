@@ -77,8 +77,8 @@ const Checkout = () => {
           productId: item.product.id,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
-          proteins: item.proteins || [],
-          extras: item.extras || [],
+          proteins: item.selectedProtein ? [item.selectedProtein] : [],
+          extras: item.selectedExtras || [],
         })),
         subtotal,
         deliveryFee: currentDeliveryFee,
@@ -159,7 +159,7 @@ const Checkout = () => {
             {paymentMethods.map(m => (
               <button key={m.id}
                 disabled={!m.available}
-                onClick={() => m.available && setPayment(m.id)}
+                onClick={() => m.available && setPayment(m.id as typeof payment)}
                 className={`flex flex-col items-center gap-1.5 rounded-lg border p-3 text-sm transition-all ${
                   payment === m.id
                     ? "border-primary bg-primary/10 text-primary"
