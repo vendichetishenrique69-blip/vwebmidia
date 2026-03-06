@@ -10,7 +10,6 @@ import {
   getAdminInfo,
 } from '../services/auth';
 import { AuthRequest, authMiddleware } from '../middleware/auth';
-import { toast } from 'sonner';
 
 const router = Router();
 

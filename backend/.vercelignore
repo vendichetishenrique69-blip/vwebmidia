@@ -1,0 +1,36 @@
+# Dependencies
+node_modules
+
+# Testing
+coverage
+*.test.js
+*.test.ts
+
+# Build directories
+dist-old
+build-old
+.next
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+.env.local
+.env.*.local
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Runtime files  
+tmp
+temp
+cache
