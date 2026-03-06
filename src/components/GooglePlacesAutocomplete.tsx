@@ -174,9 +174,10 @@ export const GooglePlacesAutocomplete = ({
     setLoading(true);
     debounceTimer.current = setTimeout(async () => {
       try {
-        // Buscar endereços no Brasil (sem restrição geográfica para permitir resultados amplos)
+        // Buscar endereços próximos ao restaurante com viewbox (Garopaba, SC ~15km)
+        const vb = `${RESTAURANT_LOCATION.lng - 0.2},${RESTAURANT_LOCATION.lat + 0.2},${RESTAURANT_LOCATION.lng + 0.2},${RESTAURANT_LOCATION.lat - 0.2}`;
         const response = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(input)}&countrycodes=br&addressdetails=1&limit=10`,
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(input)}&countrycodes=br&addressdetails=1&limit=10&viewbox=${vb}&bounded=1`,
           {
             headers: {
               'User-Agent': 'HanaNoriDelivery/1.0'

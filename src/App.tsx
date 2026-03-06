@@ -12,7 +12,6 @@ import Checkout from "./pages/Checkout";
 import Confirmation from "./pages/Confirmation";
 import Tracking from "./pages/Tracking";
 import Admin from "./pages/Admin";
-import Admin2 from "./pages/Admin2";
 import AdminLogin from "./pages/AdminLogin";
 import NotFound from "./pages/NotFound";
 
@@ -33,8 +32,7 @@ const App = () => (
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/confirmacao" element={<Confirmation />} />
               <Route path="/rastreamento/:orderId" element={<Tracking />} />
-              <Route path="/admin-login" element={<AdminLogin />} />
-              <Route path="/admin" element={<Admin2 />} />
+              <Route path="/admin" element={<Admin />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
