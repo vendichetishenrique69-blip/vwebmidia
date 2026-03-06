@@ -4,8 +4,9 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { getProducts, saveProducts, getCategories, saveCategories, getCoupons, saveCoupons, resetToDefaults } from "@/data/menuStore";
 import type { Product, Category, Coupon, Extra, ProteinOption } from "@/data/menu";
+import { AdminOrders } from "@/components/AdminOrders";
 
-const tabs = ["Produtos", "Categorias", "Cupons"];
+const tabs = ["Pedidos", "Produtos", "Categorias", "Cupons"];
 
 interface ProductFormData {
   id: string;
@@ -266,6 +267,11 @@ const Admin = () => {
       </div>
 
       <div className="container max-w-4xl px-4 py-4">
+        {/* === PEDIDOS === */}
+        {activeTab === "Pedidos" && (
+          <AdminOrders />
+        )}
+
         {/* === PRODUTOS === */}
         {activeTab === "Produtos" && (
           <div className="space-y-4">
