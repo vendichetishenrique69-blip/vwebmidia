@@ -10,7 +10,17 @@ const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || DEFAULT_SERVICE_
 console.log('🔐 Supabase URL:', supabaseUrl.substring(0, 30) + '...');
 console.log('🔐 Service Role Key:', serviceRoleKey.substring(0, 20) + '...');
 
-export const supabase = createClient(supabaseUrl, serviceRoleKey);
+let supabase: ReturnType<typeof createClient> | null = null;
+
+try {
+  supabase = createClient(supabaseUrl, serviceRoleKey);
+  console.log('✅ Supabase client criado com sucesso');
+} catch (error) {
+  console.error('❌ Erro ao criar Supabase client:', error);
+  // Continue mesmo com erro
+}
+
+export { supabase };
 
 export interface Order {
   id: string;
