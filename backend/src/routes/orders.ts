@@ -3,17 +3,21 @@ import { getAllOrders, getOrderById, createOrder, updateOrderStatus } from '../s
 
 const router = Router();
 
-// DEBUG: GET /api/orders?status=health - Verificar status de conexão
+// GET /api/orders - Listar todos os pedidos
 router.get('/', async (req, res) => {
   try {
+    console.log('🔍 GET /api/orders - Query params:', req.query);
+    
     // Se vem ?status=health, fazer health check
     if (req.query.status === 'health') {
+      console.log('📋 Health check solicitado');
       const { supabase } = await import('../services/orders');
       
       // Tentar uma query simples
       const { error } = await supabase.from('whatsapp_orders').select('count').limit(0).single();
       
       if (error) {
+        console.log('❌ Erro no Supabase:', error.message);
         return res.status(200).json({ 
           status: 'error',
           message: error.message,
@@ -21,6 +25,7 @@ router.get('/', async (req, res) => {
         });
       }
       
+      console.log('✅ Health check OK');
       return res.json({ 
         status: 'ok',
         message: 'Conexão com Supabase OK',
