@@ -66,23 +66,38 @@ export async function getUpsellProducts() {
 
 // COUPONS
 export async function getCoupons() {
-  const res = await fetchWithTimeout(`${API_BASE}/coupons`);
-  return res.json();
+  try {
+    const res = await fetchWithTimeout(`${API_BASE}/coupons`);
+    return res.json();
+  } catch {
+    return getLocalCoupons();
+  }
 }
 
 export async function validateCoupon(code: string) {
-  const res = await fetchWithTimeout(`${API_BASE}/coupons/validate`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code })
-  });
-  return res.json();
+  try {
+    const res = await fetchWithTimeout(`${API_BASE}/coupons/validate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code })
+    });
+    return res.json();
+  } catch {
+    const coupons = getLocalCoupons();
+    const coupon = coupons.find(c => c.code.toUpperCase() === code.toUpperCase());
+    if (coupon) return { valid: true, coupon };
+    return { valid: false, error: "Cupom inválido" };
+  }
 }
 
 // PROMOTIONS
 export async function getPromotions() {
-  const res = await fetchWithTimeout(`${API_BASE}/promotions`);
-  return res.json();
+  try {
+    const res = await fetchWithTimeout(`${API_BASE}/promotions`);
+    return res.json();
+  } catch {
+    return defaultPromotions;
+  }
 }
 
 // ORDERS
