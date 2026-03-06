@@ -9,10 +9,12 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/railway-build.cjs",
+    "build:frontend": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
+    "start": "node scripts/railway-start.cjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },
