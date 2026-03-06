@@ -34,7 +34,7 @@ export interface Order {
 export async function getAllOrders(): Promise<Order[]> {
   try {
     const { data, error } = await supabase
-      .from('orders')
+      .from('whatsapp_orders')
       .select('*')
       .order('created_at', { ascending: false });
 
@@ -49,7 +49,7 @@ export async function getAllOrders(): Promise<Order[]> {
 export async function getOrderById(id: string): Promise<Order | null> {
   try {
     const { data, error } = await supabase
-      .from('orders')
+      .from('whatsapp_orders')
       .select('*')
       .eq('id', id)
       .single();
@@ -68,7 +68,7 @@ export async function createOrder(order: Omit<Order, 'id' | 'created_at' | 'upda
     const now = new Date().toISOString();
 
     const { data, error } = await supabase
-      .from('orders')
+      .from('whatsapp_orders')
       .insert([
         {
           id,
@@ -91,7 +91,7 @@ export async function createOrder(order: Omit<Order, 'id' | 'created_at' | 'upda
 export async function updateOrderStatus(id: string, status: string): Promise<Order | null> {
   try {
     const { data, error } = await supabase
-      .from('orders')
+      .from('whatsapp_orders')
       .update({ status, updated_at: new Date().toISOString() })
       .eq('id', id)
       .select()
