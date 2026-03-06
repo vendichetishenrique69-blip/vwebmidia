@@ -2,14 +2,15 @@ FROM node:20.14.0-alpine
 
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
+# Copy package files from backend
+COPY backend/package*.json ./
 
 # Install dependencies (production only)
 RUN npm ci --omit=dev
 
-# Copy source code
-COPY . .
+# Copy backend source code
+COPY backend/src ./src
+COPY backend/tsconfig.json ./
 
 # Build TypeScript
 RUN npm run build
