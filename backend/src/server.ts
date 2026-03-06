@@ -38,6 +38,14 @@ app.use(express.json());
 initDatabase();
 
 // Rotas
+app.get('/', (req, res) => {
+  res.json({ 
+    message: 'Hana Nori Delivery API',
+    version: '1.0.0',
+    status: 'running'
+  });
+});
+
 app.use('/api/auth', authRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/products', productsRouter);

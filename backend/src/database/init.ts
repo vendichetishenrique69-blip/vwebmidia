@@ -3,8 +3,8 @@ import path from 'path';
 
 const dataDir = path.join(__dirname, '../../data');
 
-// Criar diretório se não existir
-if (!fs.existsSync(dataDir)) {
+// Criar diretório apenas em desenvolvimento
+if (process.env.NODE_ENV !== 'production' && !fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
 }
 
@@ -38,7 +38,13 @@ export function writeData<T>(filePath: string, data: T[]): void {
 export function initDatabase() {
   console.log('📦 Inicializando banco de dados JSON...');
   
-  // Criar arquivos vazios se não existirem
+  // Em produção (Vercel), não tentar criar arquivos (filesystem read-only)
+  if (process.env.NODE_ENV === 'production') {
+    console.log('⚠️ Modo produção: usando sistema de arquivos read-only');
+    return;
+  }
+  
+  // Criar arquivos vazios se não existirem (apenas em dev)
   Object.values(dbPaths).forEach(filePath => {
     if (!fs.existsSync(filePath)) {
       writeData(filePath, []);
