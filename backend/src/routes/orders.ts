@@ -69,6 +69,8 @@ router.get('/:id', async (req, res) => {
 // POST /api/orders - Criar novo pedido
 router.post('/', async (req, res) => {
   try {
+    console.log('📝 POST /api/orders - Raw body:', req.body);
+    
     const {
       customerName,
       customerPhone,
@@ -85,14 +87,31 @@ router.post('/', async (req, res) => {
       couponCode
     } = req.body;
     
+    console.log('📝 Parsed fields:', {
+      customerName: !!customerName,
+      customerPhone: !!customerPhone,
+      street: !!street,
+      number: !!number,
+      neighborhood: !!neighborhood,
+      paymentMethod: !!paymentMethod,
+      items: items?.length || 0,
+      subtotal,
+      deliveryFee,
+      total
+    });
+    
     // Validações básicas
     if (!customerName || !customerPhone || !street || !number || !neighborhood) {
+      console.log('❌ Validação falhou - dados incompletos');
       return res.status(400).json({ error: 'Dados de entrega incompletos' });
     }
     
     if (!items || items.length === 0) {
+      console.log('❌ Validação falhou - items vazio');
       return res.status(400).json({ error: 'Pedido deve conter ao menos um item' });
     }
+    
+    console.log('✅ Validações passaram. Chamando createOrder...');
     
     const newOrder = await createOrder({
       customer_name: customerName,
@@ -112,13 +131,14 @@ router.post('/', async (req, res) => {
     });
 
     if (!newOrder) {
-      console.error('Falha ao criar pedido no banco - createOrder retornou null');
+      console.error('❌ Falha ao criar pedido - createOrder retornou null');
       return res.status(500).json({ error: 'Erro ao criar pedido no banco de dados' });
     }
 
+    console.log('✅ Pedido criado com sucesso:', newOrder.id);
     res.status(201).json(newOrder);
   } catch (error) {
-    console.error('Erro ao criar pedido:', error);
+    console.error('❌ Erro ao criar pedido (catch):', error);
     res.status(500).json({ error: 'Erro ao criar pedido', details: String(error) });
   }
 });
