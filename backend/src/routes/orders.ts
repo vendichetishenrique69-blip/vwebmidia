@@ -3,65 +3,66 @@ import { getAllOrders, getOrderById, createOrder, updateOrderStatus, supabase } 
 
 const router = Router();
 
-// Health check - Antes de qualquer outra rota
+// ⚠️ CRITICAL: Health check MUST be first and explicit
+// Otherwise /:id will match /health
 router.get('/health', async (req, res) => {
   try {
-    console.log('🏥 Health check para orders');
+    console.log('✅ Health check for orders endpoint');
     
-    // Tentar uma query simples no Supabase
-    const { error } = await supabase.from('whatsapp_orders').select('count').limit(0).single();
+    const { data, error } = await supabase
+      .from('whatsapp_orders')
+      .select('count')
+      .limit(1);
     
     if (error) {
-      console.log('❌ Erro no Supabase:', error.message);
-      return res.status(200).json({ 
+      console.error('❌ Supabase error:', error);
+      return res.json({ 
         status: 'error',
-        message: 'Supabase connection failed',
-        error: error.message
+        message: error.message
       });
     }
     
-    console.log('✅ Supabase OK');
-    return res.json({ 
+    console.log('✅ Supabase connected OK');
+    res.json({ 
       status: 'ok',
-      message: 'Orders service and Supabase connected',
-      database: 'whatsapp_orders',
+      message: 'Ready',
       timestamp: new Date().toISOString()
     });
   } catch (error) {
-    console.error('❌ Health check error:', error);
-    res.status(200).json({ 
+    console.error('❌ Health check exception:', error);
+    res.json({ 
       status: 'error',
       message: String(error)
     });
   }
 });
 
-// GET /api/orders - Listar todos os pedidos
+// GET /api/orders - List all orders  
 router.get('/', async (req, res) => {
   try {
-    console.log('🔍 GET /api/orders - Listando pedidos');
+    console.log('📦 GET /api/orders - list all');
     const orders = await getAllOrders();
     res.json(orders);
   } catch (error) {
-    console.error('Erro ao buscar pedidos:', error);
-    res.status(500).json({ error: 'Erro ao buscar pedidos' });
+    console.error('Error fetching orders:', error);
+    res.status(500).json({ error: 'Error fetching orders' });
   }
 });
 
-// GET /api/orders/:id - Buscar pedido por ID
+// GET /api/orders/:id - Get order by ID
 router.get('/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const order = await getOrderById(id);
     
     if (!order) {
-      return res.status(404).json({ error: 'Pedido não encontrado' });
+      return res.status(404).json({ error: 'Order not found' });
     }
     
     res.json(order);
   } catch (error) {
-    console.error('Erro ao buscar pedido:', error);
-    res.status(500).json({ error: 'Erro ao buscar pedido' });
+    console.error('Error fetching order:', error);
+    res.status(500).json({ error: 'Error fetching order' });
   }
 });
 
