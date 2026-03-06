@@ -1,3 +1,6 @@
+import { getProducts as getLocalProducts, getCategories as getLocalCategories, getCoupons as getLocalCoupons } from "@/data/menuStore";
+import { promotions as defaultPromotions } from "@/data/menu";
+
 // API Base URL - configurável via variável de ambiente
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
@@ -6,7 +9,7 @@ interface FetchOptions extends RequestInit {
 }
 
 async function fetchWithTimeout(url: string, options: FetchOptions = {}) {
-  const { timeout = 10000, ...fetchOptions } = options;
+  const { timeout = 5000, ...fetchOptions } = options;
   
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);
@@ -29,17 +32,26 @@ async function fetchWithTimeout(url: string, options: FetchOptions = {}) {
 
 // CATEGORIES
 export async function getCategories() {
-  const res = await fetchWithTimeout(`${API_BASE}/categories`);
-  return res.json();
+  try {
+    const res = await fetchWithTimeout(`${API_BASE}/categories`);
+    return res.json();
+  } catch {
+    return getLocalCategories();
+  }
 }
 
 // PRODUCTS
 export async function getProducts(category?: string) {
-  const url = category 
-    ? `${API_BASE}/products?category=${category}`
-    : `${API_BASE}/products`;
-  const res = await fetchWithTimeout(url);
-  return res.json();
+  try {
+    const url = category 
+      ? `${API_BASE}/products?category=${category}`
+      : `${API_BASE}/products`;
+    const res = await fetchWithTimeout(url);
+    return res.json();
+  } catch {
+    const products = getLocalProducts();
+    return category ? products.filter(p => p.category === category) : products;
+  }
 }
 
 export async function getProduct(id: string) {
