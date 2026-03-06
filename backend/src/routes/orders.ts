@@ -3,38 +3,32 @@ import { getAllOrders, getOrderById, createOrder, updateOrderStatus } from '../s
 
 const router = Router();
 
-// DEBUG: GET /api/orders/debug/status - Verificar status de conexão
-router.get('/debug/status', async (req, res) => {
+// DEBUG: GET /api/orders?status=health - Verificar status de conexão
+router.get('/', async (req, res) => {
   try {
-    const { supabase } = await import('../services/orders');
-    
-    // Tentar uma query simples
-    const { data, error } = await supabase.from('whatsapp_orders').select('count').limit(0).single();
-    
-    if (error) {
-      return res.status(200).json({ 
-        status: 'error',
-        message: error.message,
-        details: error.details
+    // Se vem ?status=health, fazer health check
+    if (req.query.status === 'health') {
+      const { supabase } = await import('../services/orders');
+      
+      // Tentar uma query simples
+      const { error } = await supabase.from('whatsapp_orders').select('count').limit(0).single();
+      
+      if (error) {
+        return res.status(200).json({ 
+          status: 'error',
+          message: error.message,
+          details: error.details
+        });
+      }
+      
+      return res.json({ 
+        status: 'ok',
+        message: 'Conexão com Supabase OK',
+        database: 'whatsapp_orders'
       });
     }
     
-    res.json({ 
-      status: 'ok',
-      message: 'Conexão com Supabase OK',
-      database: 'whatsapp_orders'
-    });
-  } catch (error) {
-    res.status(200).json({ 
-      status: 'error',
-      message: String(error)
-    });
-  }
-});
-
-// GET /api/orders - Listar todos os pedidos
-router.get('/', async (req, res) => {
-  try {
+    // Caso contrário, retornar lista de pedidos
     const orders = await getAllOrders();
     res.json(orders);
   } catch (error) {
