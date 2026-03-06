@@ -19,6 +19,11 @@ router.get('/debug', async (req, res) => {
   });
 });
 
+// Simple test endpoint
+router.get('/test', async (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
 // Health check
 router.get('/health', async (req, res) => {
   try {
@@ -79,18 +84,6 @@ router.get('/:id', async (req, res) => {
     console.error('Error fetching order:', error);
     res.status(500).json({ error: 'Error fetching order' });
   }
-});
-
-// DEBUG: Test endpoint
-router.get('/test-debug', async (req, res) => {
-  res.json({
-    message: 'Test debug endpoint',
-    env: {
-      NODE_ENV: process.env.NODE_ENV,
-      SUPABASE_URL: process.env.SUPABASE_URL?.substring(0, 40),
-      SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY ? 'SET' : 'NOT SET'
-    }
-  });
 });
 
 // POST /api/orders - Criar novo pedido
