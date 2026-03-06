@@ -12,7 +12,6 @@ import Checkout from "./pages/Checkout";
 import Confirmation from "./pages/Confirmation";
 import Tracking from "./pages/Tracking";
 import Admin from "./pages/Admin";
-import Admin2 from "./pages/Admin2";
 import AdminLogin from "./pages/AdminLogin";
 import NotFound from "./pages/NotFound";
 
