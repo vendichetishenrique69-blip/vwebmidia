@@ -1,34 +1,40 @@
 // ==================== SERVIDOR HANA NORI ====================
-// Versão: 2.1 - Com Supabase Integration + Fix POST
-// Última atualização: 2026-03-06 - Force Vercel rebuild
+// Versão: 2.2 - Railway Environment Fix
+// Última atualização: 2026-03-06 - Use env vars directly
 // ===============================================================
 
 // Carregar variáveis de ambiente PRIMEIRO, antes de qualquer import
 import dotenv from 'dotenv';
 import path from 'path';
+import fs from 'fs';
 
-// Configurar dotenv com caminho explícito
-// Em produção: tenta .env.production, depois .env
-// Em desenvolvimento: tenta .env.local, depois .env
-let envPath: string;
-if (process.env.NODE_ENV === 'production') {
-  envPath = path.resolve(__dirname, '../.env.production');
-} else {
-  envPath = path.resolve(__dirname, '../.env.local');
-  if (!require('fs').existsSync(envPath)) {
+// Apenas carregar .env files em DESENVOLVIMENTO
+// Railway fornece variáveis via environment automaticamente
+if (process.env.NODE_ENV !== 'production') {
+  console.log('🔄 Modo DESENVOLVIMENTO - carregando .env...');
+  let envPath = path.resolve(__dirname, '../.env.local');
+  if (!fs.existsSync(envPath)) {
     envPath = path.resolve(__dirname, '../.env');
   }
-}
-
-console.log('📝 Carregando .env de:', envPath);
-const result = dotenv.config({ path: envPath });
-
-if (result.error) {
-  console.error('❌ Erro ao carregar .env:', result.error);
+  
+  console.log('📝 Carregando .env de:', envPath);
+  const result = dotenv.config({ path: envPath });
+  
+  if (result.error) {
+    console.warn('⚠️ Arquivo .env não encontrado (ok para Railway)');
+  } else {
+    console.log('✅ Variáveis locais carregadas');
+  }
 } else {
-  console.log('✅ Arquivo .env carregado com sucesso');
-  console.log('🔑 GOOGLE_MAPS_API_KEY:', process.env.GOOGLE_MAPS_API_KEY ? 'Configurada ✓' : 'NÃO ENCONTRADA ✗');
+  console.log('🚀 Modo PRODUÇÃO - usando variáveis de ambiente do Railway');
 }
+
+console.log('✅ Environment Config Summary:');
+console.log('  - NODE_ENV:', process.env.NODE_ENV);
+console.log('  - PORT:', process.env.PORT);
+console.log('  - SUPABASE_URL:', process.env.SUPABASE_URL ? '✓' : '✗');
+console.log('  - SUPABASE_ANON_KEY:', process.env.SUPABASE_ANON_KEY ? '✓' : '✗');
+console.log('  - SUPABASE_SERVICE_ROLE_KEY:', process.env.SUPABASE_SERVICE_ROLE_KEY ? '✓' : '✗');
 
 import express from 'express';
 import cors from 'cors';
