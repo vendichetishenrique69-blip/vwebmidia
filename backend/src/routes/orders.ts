@@ -81,6 +81,18 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+// DEBUG: Test endpoint
+router.get('/test-debug', async (req, res) => {
+  res.json({
+    message: 'Test debug endpoint',
+    env: {
+      NODE_ENV: process.env.NODE_ENV,
+      SUPABASE_URL: process.env.SUPABASE_URL?.substring(0, 40),
+      SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY ? 'SET' : 'NOT SET'
+    }
+  });
+});
+
 // POST /api/orders - Criar novo pedido
 router.post('/', async (req, res) => {
   try {
