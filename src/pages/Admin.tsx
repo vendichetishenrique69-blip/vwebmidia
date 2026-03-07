@@ -1,11 +1,12 @@
-import { useState, useEffect } from "react";
-import { ArrowLeft, Plus, Trash2, Edit, Save, X, RotateCcw, Image, Tag } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Plus, Trash2, Edit, Save, X, RotateCcw, Image, Tag, Upload } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { getProducts, saveProducts, getCategories, saveCategories, getCoupons, saveCoupons, resetToDefaults } from "@/data/menuStore";
 import type { Product, Category, Coupon, Extra, ProteinOption } from "@/data/menu";
 import { AdminOrders } from "@/components/AdminOrders";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabaseApiClient } from "@/lib/supabaseApiClient";
 
 const tabs = ["Pedidos", "Produtos", "Categorias", "Cupons"];
 
@@ -37,6 +38,8 @@ const Admin = () => {
   // Product editing
   const [editingProduct, setEditingProduct] = useState<ProductFormData | null>(null);
   const [isNewProduct, setIsNewProduct] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
 
   // Category editing
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -95,8 +98,30 @@ const Admin = () => {
       });
       setIsNewProduct(false);
     } else {
-      setEditingProduct({ ...emptyProductForm, category: categories[0]?.id || "" });
+      setEditingProduct({ ...emptyProductForm, id: `product-${Date.now()}`, category: categories[0]?.id || "" });
       setIsNewProduct(true);
+    }
+  };
+
+  const handleImageUpload = async (file: File) => {
+    if (!editingProduct) return;
+
+    try {
+      setIsUploadingImage(true);
+
+      const productId = editingProduct.id || `product-${Date.now()}`;
+      const imageUrl = await supabaseApiClient.uploadProductImage(file, productId);
+
+      setEditingProduct({ ...editingProduct, id: productId, image: imageUrl });
+      toast.success("Imagem enviada com sucesso!");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Falha ao enviar a imagem";
+      toast.error(message);
+    } finally {
+      setIsUploadingImage(false);
+      if (imageInputRef.current) {
+        imageInputRef.current.value = "";
+      }
     }
   };
 
@@ -109,7 +134,7 @@ const Admin = () => {
     }
 
     const productData: Product = {
-      id: isNewProduct ? `product-${Date.now()}` : editingProduct.id,
+      id: editingProduct.id || `product-${Date.now()}`,
       name,
       description,
       price: parseFloat(price),
@@ -325,6 +350,29 @@ const Admin = () => {
 
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-muted-foreground flex items-center gap-1"><Image className="h-3 w-3" /> URL da imagem</label>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <button
+                        type="button"
+                        onClick={() => imageInputRef.current?.click()}
+                        disabled={isUploadingImage}
+                        className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-muted px-3 py-2.5 text-sm transition-colors hover:bg-muted/80 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        <Upload className="h-4 w-4" />
+                        {isUploadingImage ? "Enviando imagem..." : "Enviar do celular/PC"}
+                      </button>
+                      <input
+                        ref={imageInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={e => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            void handleImageUpload(file);
+                          }
+                        }}
+                      />
+                    </div>
                     <input placeholder="https://..." value={editingProduct.image} onChange={e => setEditingProduct({ ...editingProduct, image: e.target.value })} className={inputClass} />
                     {editingProduct.image && (
                       <img src={editingProduct.image} alt="Preview" className="mt-2 h-24 w-full rounded-lg object-cover border border-border" />
