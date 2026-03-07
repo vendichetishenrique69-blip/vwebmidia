@@ -32,6 +32,7 @@ const App = () => (
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/confirmacao" element={<Confirmation />} />
               <Route path="/rastreamento/:orderId" element={<Tracking />} />
+              <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
@@ -41,6 +42,5 @@ const App = () => (
     </TooltipProvider>
   </QueryClientProvider>
 );
-
 
 export default App;
