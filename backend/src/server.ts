@@ -51,6 +51,7 @@ import adminRouter from './routes/admin';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+const PORT_NUM = process.env.PORT ? parseInt(process.env.PORT, 10) : 3001;
 
 // Middleware
 app.use(cors());
