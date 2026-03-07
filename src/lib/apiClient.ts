@@ -2,7 +2,7 @@ import { getProducts as getLocalProducts, getCategories as getLocalCategories, g
 import { promotions as defaultPromotions } from "@/data/menu";
 
 // API Base URL - configurável via variável de ambiente
-const API_BASE = import.meta.env.VITE_API_URL || 'https://hana-nori-backend.railway.app/api';
+const API_BASE = import.meta.env.VITE_API_URL || 'https://railway-link-production-f71c.up.railway.app/api';
 
 interface FetchOptions extends RequestInit {
   timeout?: number;

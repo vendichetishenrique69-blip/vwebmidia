@@ -51,6 +51,7 @@ export function AdminOrders() {
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>("all");
+  const apiBase = import.meta.env.VITE_API_URL || 'https://railway-link-production-f71c.up.railway.app/api';
 
   useEffect(() => {
     fetchOrders();
@@ -59,7 +60,6 @@ export function AdminOrders() {
   const fetchOrders = async () => {
     try {
       setLoading(true);
-      const apiBase = import.meta.env.VITE_API_URL || 'https://hana-nori-backend.railway.app/api';
       const response = await fetch(`${apiBase}/orders`);
       const data = await response.json();
       setOrders(Array.isArray(data) ? data : []);
@@ -73,7 +73,6 @@ export function AdminOrders() {
 
   const updateOrderStatus = async (orderId: string, newStatus: string) => {
     try {
-      const apiBase = import.meta.env.VITE_API_URL || 'https://hana-nori-backend.railway.app/api';
       const response = await fetch(`${apiBase}/orders/${orderId}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },

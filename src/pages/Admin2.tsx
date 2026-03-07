@@ -471,7 +471,7 @@ function SecurityModal({ onClose, token }: { onClose: () => void; token: string 
     setPasswordMessage(null);
 
     try {
-      const response = await fetch("https://hana-nori-backend.railway.app/api/auth/change-password", {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://railway-link-production-f71c.up.railway.app/api'}/auth/change-password`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -508,7 +508,7 @@ function SecurityModal({ onClose, token }: { onClose: () => void; token: string 
     setTwoFAMessage(null);
 
     try {
-      const response = await fetch("https://hana-nori-backend.railway.app/api/auth/setup-2fa", {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://railway-link-production-f71c.up.railway.app/api'}/auth/setup-2fa`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -538,7 +538,7 @@ function SecurityModal({ onClose, token }: { onClose: () => void; token: string 
     setTwoFAMessage(null);
 
     try {
-      const response = await fetch("https://hana-nori-backend.railway.app/api/auth/enable-2fa", {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://railway-link-production-f71c.up.railway.app/api'}/auth/enable-2fa`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -578,7 +578,7 @@ function SecurityModal({ onClose, token }: { onClose: () => void; token: string 
     setTwoFAMessage(null);
 
     try {
-      const response = await fetch("https://hana-nori-backend.railway.app/api/auth/disable-2fa", {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://railway-link-production-f71c.up.railway.app/api'}/auth/disable-2fa`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
