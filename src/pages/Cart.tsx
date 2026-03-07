@@ -9,15 +9,20 @@ const Cart = () => {
   const navigate = useNavigate();
   const { items, subtotal, deliveryFee, discount, couponCode, total, updateQuantity, removeItem, applyCoupon, removeCoupon } = useCart();
   const [couponInput, setCouponInput] = useState("");
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
 
   const discountAmount = (subtotal * discount) / 100;
 
-  const handleApplyCoupon = () => {
-    if (applyCoupon(couponInput)) {
-      toast.success("Cupom aplicado!");
-      setCouponInput("");
-    } else {
-      toast.error("Cupom inválido");
+  const handleApplyCoupon = async () => {
+    if (!couponInput.trim()) return;
+    setApplyingCoupon(true);
+    try {
+      const success = await applyCoupon(couponInput);
+      if (success) {
+        setCouponInput("");
+      }
+    } finally {
+      setApplyingCoupon(false);
     }
   };
 
@@ -104,10 +109,11 @@ const Cart = () => {
             <div className="mt-2 flex gap-2">
               <input value={couponInput} onChange={e => setCouponInput(e.target.value)}
                 placeholder="Digite o código"
+                onKeyDown={e => e.key === 'Enter' && handleApplyCoupon()}
                 className="flex-1 rounded-lg border border-border bg-muted px-3 py-2 text-sm outline-none focus:border-primary" />
-              <button onClick={handleApplyCoupon}
-                className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground">
-                Aplicar
+              <button onClick={handleApplyCoupon} disabled={applyingCoupon}
+                className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground disabled:opacity-50">
+                {applyingCoupon ? "..." : "Aplicar"}
               </button>
             </div>
           )}

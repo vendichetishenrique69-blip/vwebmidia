@@ -59,7 +59,8 @@ export function AdminOrders() {
   const fetchOrders = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/orders`);
+      const apiBase = import.meta.env.VITE_API_URL || 'https://hana-nori-backend.railway.app/api';
+      const response = await fetch(`${apiBase}/orders`);
       const data = await response.json();
       setOrders(Array.isArray(data) ? data : []);
     } catch (error) {
@@ -72,7 +73,8 @@ export function AdminOrders() {
 
   const updateOrderStatus = async (orderId: string, newStatus: string) => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/orders/${orderId}/status`, {
+      const apiBase = import.meta.env.VITE_API_URL || 'https://hana-nori-backend.railway.app/api';
+      const response = await fetch(`${apiBase}/orders/${orderId}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
