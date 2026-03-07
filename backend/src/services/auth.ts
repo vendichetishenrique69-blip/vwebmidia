@@ -7,6 +7,7 @@ import QRCode from 'qrcode';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
 const ADMINS_FILE = path.join(__dirname, '../database/admins.json');
+let adminsCache: Admin[] | null = null;
 
 interface Admin {
   id: string;
@@ -27,29 +28,62 @@ interface AuthResponse {
   tempToken?: string;
 }
 
-// Ensure admins file exists
-function ensureAdminsFile() {
-  if (!fs.existsSync(ADMINS_FILE)) {
-    const defaultAdmin = {
-      id: 'admin-1',
-      username: 'admin',
-      password: bcrypt.hashSync('admin123', 10),
-      email: 'admin@hananori.com',
-      twoFactorSecret: undefined,
-      twoFactorEnabled: false,
-      createdAt: new Date().toISOString(),
-    };
-    fs.writeFileSync(ADMINS_FILE, JSON.stringify([defaultAdmin], null, 2));
+function createDefaultAdmin(): Admin {
+  return {
+    id: 'admin-1',
+    username: process.env.ADMIN_USERNAME || 'admin',
+    password: bcrypt.hashSync(process.env.ADMIN_PASSWORD || 'admin123', 10),
+    email: process.env.ADMIN_EMAIL || 'admin@hananori.com',
+    twoFactorSecret: undefined,
+    twoFactorEnabled: false,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+function readAdminsFromFile(): Admin[] | null {
+  try {
+    if (!fs.existsSync(ADMINS_FILE)) {
+      return null;
+    }
+
+    return JSON.parse(fs.readFileSync(ADMINS_FILE, 'utf-8')) as Admin[];
+  } catch {
+    return null;
+  }
+}
+
+function writeAdminsToFile(admins: Admin[]): boolean {
+  try {
+    const adminsDir = path.dirname(ADMINS_FILE);
+    if (!fs.existsSync(adminsDir)) {
+      fs.mkdirSync(adminsDir, { recursive: true });
+    }
+
+    fs.writeFileSync(ADMINS_FILE, JSON.stringify(admins, null, 2));
+    return true;
+  } catch {
+    return false;
   }
 }
 
 function getAdmins(): Admin[] {
-  ensureAdminsFile();
-  return JSON.parse(fs.readFileSync(ADMINS_FILE, 'utf-8'));
+  const fileAdmins = readAdminsFromFile();
+  if (fileAdmins && fileAdmins.length > 0) {
+    adminsCache = fileAdmins;
+    return fileAdmins;
+  }
+
+  if (!adminsCache || adminsCache.length === 0) {
+    adminsCache = [createDefaultAdmin()];
+    writeAdminsToFile(adminsCache);
+  }
+
+  return adminsCache;
 }
 
 function saveAdmins(admins: Admin[]) {
-  fs.writeFileSync(ADMINS_FILE, JSON.stringify(admins, null, 2));
+  adminsCache = admins;
+  writeAdminsToFile(admins);
 }
 
 // LOGIN: Verifica credenciais
