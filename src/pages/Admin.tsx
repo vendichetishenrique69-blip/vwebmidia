@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { getProducts, saveProducts, getCategories, saveCategories, getCoupons, saveCoupons, resetToDefaults } from "@/data/menuStore";
 import type { Product, Category, Coupon, Extra, ProteinOption } from "@/data/menu";
 import { AdminOrders } from "@/components/AdminOrders";
+import { useAuth } from "@/contexts/AuthContext";
 
 const tabs = ["Pedidos", "Produtos", "Categorias", "Cupons"];
 
