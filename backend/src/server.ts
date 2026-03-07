@@ -119,7 +119,6 @@ app.use((req, res) => {
 });
 
 // Iniciar servidor
-const PORT_NUM = process.env.PORT ? parseInt(process.env.PORT, 10) : 3001;
 const server = app.listen(PORT_NUM, () => {
   console.log(`🚀 Servidor rodando na porta ${PORT_NUM}`);
   console.log(`📍 http://localhost:${PORT_NUM}`);
