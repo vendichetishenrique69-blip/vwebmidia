@@ -76,7 +76,7 @@ const Admin = () => {
   if (!isAuthenticated) {
     return null;
   }
-  }, []);
+  
 
   // === PRODUCTS ===
   const openProductForm = (product?: Product) => {
