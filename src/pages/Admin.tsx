@@ -29,25 +29,6 @@ const emptyProductForm: ProductFormData = {
 const Admin = () => {
   const navigate = useNavigate();
   const { isAuthenticated, loading: authLoading } = useAuth();
-
-  // Redirect to login if not authenticated
-  useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
-      navigate("/admin/login");
-    }
-  }, [authLoading, isAuthenticated, navigate]);
-
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-muted-foreground">Verificando autenticação...</p>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return null;
-  }
   const [activeTab, setActiveTab] = useState(tabs[0]);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -69,10 +50,32 @@ const Admin = () => {
   const [newExtra, setNewExtra] = useState({ name: "", price: "" });
   const [newProtein, setNewProtein] = useState({ name: "", price: "" });
 
+  // Redirect to login if not authenticated
   useEffect(() => {
-    setProducts(getProducts());
-    setCategories(getCategories());
-    setCoupons(getCoupons());
+    if (!authLoading && !isAuthenticated) {
+      navigate("/admin/login");
+    }
+  }, [authLoading, isAuthenticated, navigate]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      setProducts(getProducts());
+      setCategories(getCategories());
+      setCoupons(getCoupons());
+    }
+  }, [isAuthenticated]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <p className="text-muted-foreground">Verificando autenticação...</p>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return null;
+  }
   }, []);
 
   // === PRODUCTS ===
