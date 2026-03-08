@@ -80,8 +80,8 @@ export async function getDistanceFromAddress(address: string): Promise<DeliveryD
     const distanceKm = result.distance.value / 1000;
     const durationMinutes = Math.ceil(result.duration.value / 60);
 
-    // Validar se está dentro da área de entrega (máx 15km)
-    if (distanceKm > 15) {
+    // Validar se está dentro da área de entrega (máx 25km)
+    if (distanceKm > 25) {
       throw new Error('Endereço fora da área de entrega');
     }
 
