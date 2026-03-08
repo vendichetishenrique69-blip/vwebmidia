@@ -6,6 +6,11 @@ type Category = Database['public']['Tables']['categories']['Row'];
 type Order = Database['public']['Tables']['orders']['Row'];
 type Coupon = Database['public']['Tables']['coupons']['Row'];
 
+function getClient() {
+  if (!supabase) throw new Error('Supabase não configurado. Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY.');
+  return supabase;
+}
+
 export const supabaseApiClient = {
   // ==================== PRODUTOS ====================
   async getProducts() {
