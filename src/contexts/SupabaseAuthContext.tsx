@@ -71,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const checkIfAdmin = async (userId: string): Promise<boolean> => {
+    if (!supabase) return false;
     try {
       const { data, error } = await supabase
         .from('admins')
