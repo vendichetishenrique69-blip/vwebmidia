@@ -46,10 +46,11 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 
 // Calcular taxa de entrega baseada na distância
 function calculateDeliveryFee(distanceKm: number): number {
-  const baseFee = 5.0;
-  const perKm = 2.0;
-  if (distanceKm <= 3) return baseFee;
-  return parseFloat((baseFee + (distanceKm - 3) * perKm).toFixed(2));
+  if (distanceKm <= 5) return 8;
+  if (distanceKm <= 10) return 12;
+  if (distanceKm <= 15) return 18;
+  if (distanceKm <= 25) return 25;
+  return -1; // fora da área
 }
 
 export const GooglePlacesAutocomplete = ({
