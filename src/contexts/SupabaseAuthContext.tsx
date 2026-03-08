@@ -164,6 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async (): Promise<void> => {
     try {
+      if (!supabase) return;
       const { error } = await supabase.auth.signOut();
 
       if (error) {
