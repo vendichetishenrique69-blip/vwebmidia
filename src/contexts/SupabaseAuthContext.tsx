@@ -27,6 +27,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Verificar sessão ao montar
   useEffect(() => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+
     const checkSession = async () => {
       try {
         const { data, error } = await supabase.auth.getSession();
@@ -36,7 +41,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setSession(data.session);
           setUser(data.session.user);
           
-          // Verificar se é admin
           const isAdmin = await checkIfAdmin(data.session.user.id);
           setUserRole(isAdmin ? 'admin' : 'user');
         }
@@ -49,7 +53,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     checkSession();
 
-    // Escutar mudanças de autenticação
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
