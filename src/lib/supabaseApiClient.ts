@@ -6,10 +6,15 @@ type Category = Database['public']['Tables']['categories']['Row'];
 type Order = Database['public']['Tables']['orders']['Row'];
 type Coupon = Database['public']['Tables']['coupons']['Row'];
 
+function getClient() {
+  if (!supabase) throw new Error('Supabase não configurado.');
+  return supabase;
+}
+
 export const supabaseApiClient = {
   // ==================== PRODUTOS ====================
   async getProducts() {
-    const { data, error } = await supabase
+    const { data, error } = await getClient()
       .from('products')
       .select('*')
       .eq('available', true)
@@ -20,7 +25,7 @@ export const supabaseApiClient = {
   },
 
   async getProductById(id: string) {
-    const { data, error } = await supabase
+    const { data, error } = await getClient()
       .from('products')
       .select('*')
       .eq('id', id)
@@ -31,7 +36,7 @@ export const supabaseApiClient = {
   },
 
   async getProductsByCategory(categoryId: string) {
-    const { data, error } = await supabase
+    const { data, error } = await getClient()
       .from('products')
       .select('*')
       .eq('category_id', categoryId)
@@ -44,7 +49,7 @@ export const supabaseApiClient = {
 
   // ==================== CATEGORIAS ====================
   async getCategories() {
-    const { data, error } = await supabase
+    const { data, error } = await getClient()
       .from('categories')
       .select('*')
       .order('order');
@@ -54,7 +59,7 @@ export const supabaseApiClient = {
   },
 
   async getCategoryById(id: string) {
-    const { data, error } = await supabase
+    const { data, error } = await getClient()
       .from('categories')
       .select('*')
       .eq('id', id)
@@ -66,7 +71,7 @@ export const supabaseApiClient = {
 
   // ==================== COUPONS ====================
   async applyCoupon(code: string) {
-    const { data, error } = await supabase
+    const { data, error } = await getClient()
       .from('coupons')
       .select('*')
       .eq('code', code.toUpperCase())
@@ -93,7 +98,7 @@ export const supabaseApiClient = {
     deliveryAddress: string,
     notes?: string
   ) {
-    const { data, error } = await supabase
+    const { data, error } = await getClient()
       .from('orders')
       .insert([
         {
@@ -102,7 +107,7 @@ export const supabaseApiClient = {
           total,
           delivery_address: deliveryAddress,
           notes,
-          delivery_fee: 0, // Será calculado pelo edge function
+          delivery_fee: 0,
         },
       ])
       .select()
@@ -113,7 +118,7 @@ export const supabaseApiClient = {
   },
 
   async getUserOrders(userId: string) {
-    const { data, error } = await supabase
+    const { data, error } = await getClient()
       .from('orders')
       .select('*')
       .eq('user_id', userId)
@@ -124,7 +129,7 @@ export const supabaseApiClient = {
   },
 
   async getOrderById(id: string) {
-    const { data, error } = await supabase
+    const { data, error } = await getClient()
       .from('orders')
       .select('*')
       .eq('id', id)
@@ -135,7 +140,7 @@ export const supabaseApiClient = {
   },
 
   async updateOrderStatus(orderId: string, status: string) {
-    const { data, error } = await supabase
+    const { data, error } = await getClient()
       .from('orders')
       .update({ status })
       .eq('id', orderId)
@@ -148,9 +153,10 @@ export const supabaseApiClient = {
 
   // ==================== STORAGE (UPLOADS) ====================
   async uploadProductImage(file: File, productId: string) {
+    const client = getClient();
     const fileName = `products/${productId}/${Date.now()}_${file.name}`;
 
-    const { data, error } = await supabase.storage
+    const { data, error } = await client.storage
       .from('products')
       .upload(fileName, file);
 
@@ -158,15 +164,16 @@ export const supabaseApiClient = {
 
     const {
       data: { publicUrl },
-    } = supabase.storage.from('products').getPublicUrl(fileName);
+    } = client.storage.from('products').getPublicUrl(fileName);
 
     return publicUrl;
   },
 
   async uploadUserAvatar(file: File, userId: string) {
+    const client = getClient();
     const fileName = `avatars/${userId}/${Date.now()}_${file.name}`;
 
-    const { data, error } = await supabase.storage
+    const { data, error } = await client.storage
       .from('uploads')
       .upload(fileName, file);
 
@@ -174,14 +181,14 @@ export const supabaseApiClient = {
 
     const {
       data: { publicUrl },
-    } = supabase.storage.from('uploads').getPublicUrl(fileName);
+    } = client.storage.from('uploads').getPublicUrl(fileName);
 
     return publicUrl;
   },
 
   // ==================== ADMIN ====================
   async createProduct(product: Omit<Product, 'id' | 'created_at' | 'updated_at'>) {
-    const { data, error } = await supabase
+    const { data, error } = await getClient()
       .from('products')
       .insert([product])
       .select()
@@ -192,7 +199,7 @@ export const supabaseApiClient = {
   },
 
   async updateProduct(id: string, updates: Partial<Product>) {
-    const { data, error } = await supabase
+    const { data, error } = await getClient()
       .from('products')
       .update(updates)
       .eq('id', id)
@@ -204,7 +211,7 @@ export const supabaseApiClient = {
   },
 
   async deleteProduct(id: string) {
-    const { error } = await supabase
+    const { error } = await getClient()
       .from('products')
       .delete()
       .eq('id', id);
@@ -213,7 +220,7 @@ export const supabaseApiClient = {
   },
 
   async createCoupon(coupon: Omit<Coupon, 'id' | 'created_at' | 'current_uses'>) {
-    const { data, error } = await supabase
+    const { data, error } = await getClient()
       .from('coupons')
       .insert([{ ...coupon, current_uses: 0 }])
       .select()

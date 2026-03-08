@@ -27,6 +27,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Verificar sessão ao montar
   useEffect(() => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+
     const checkSession = async () => {
       try {
         const { data, error } = await supabase.auth.getSession();
@@ -36,7 +41,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setSession(data.session);
           setUser(data.session.user);
           
-          // Verificar se é admin
           const isAdmin = await checkIfAdmin(data.session.user.id);
           setUserRole(isAdmin ? 'admin' : 'user');
         }
@@ -49,7 +53,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     checkSession();
 
-    // Escutar mudanças de autenticação
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -68,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const checkIfAdmin = async (userId: string): Promise<boolean> => {
+    if (!supabase) return false;
     try {
       const { data, error } = await supabase
         .from('admins')
@@ -84,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUpWithEmail = useCallback(
     async (email: string, password: string, name: string): Promise<boolean> => {
       try {
+        if (!supabase) { toast.error('Supabase não configurado'); return false; }
         const { error } = await supabase.auth.signUp({
           email,
           password,
@@ -113,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithEmail = useCallback(
     async (email: string, password: string): Promise<boolean> => {
       try {
+        if (!supabase) { toast.error('Supabase não configurado'); return false; }
         const { error } = await supabase.auth.signInWithPassword({
           email,
           password,
@@ -137,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithOAuth = useCallback(
     async (provider: 'google' | 'github'): Promise<void> => {
       try {
+        if (!supabase) { toast.error('Supabase não configurado'); return; }
         const { error } = await supabase.auth.signInWithOAuth({
           provider,
           options: {
@@ -157,6 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async (): Promise<void> => {
     try {
+      if (!supabase) return;
       const { error } = await supabase.auth.signOut();
 
       if (error) {
@@ -177,6 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUserProfile = useCallback(
     async (name: string, avatarUrl?: string): Promise<boolean> => {
       try {
+        if (!supabase) { toast.error('Supabase não configurado'); return false; }
         const { error } = await supabase.auth.updateUser({
           data: {
             full_name: name,
@@ -202,6 +211,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const resetPassword = useCallback(async (email: string): Promise<boolean> => {
     try {
+      if (!supabase) { toast.error('Supabase não configurado'); return false; }
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
