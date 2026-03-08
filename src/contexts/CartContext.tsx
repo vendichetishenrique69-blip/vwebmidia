@@ -25,6 +25,8 @@ interface CartContextType {
   items: CartItem[];
   deliveryInfo: DeliveryInfo | null;
   deliveryFee: number;
+  deliveryDistance: number | null;
+  orderId: string | null;
   discount: number;
   couponCode: string | null;
   addItem: (item: CartItem) => void;
@@ -33,6 +35,8 @@ interface CartContextType {
   clearCart: () => void;
   setDeliveryInfo: (info: DeliveryInfo) => void;
   setDeliveryFee: (fee: number) => void;
+  setDeliveryDistance: (distance: number) => void;
+  setOrderId: (id: string) => void;
   applyCoupon: (code: string) => Promise<boolean>;
   removeCoupon: () => void;
   subtotal: number;
@@ -47,7 +51,9 @@ export const useCart = () => useContext(CartContext);
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [items, setItems] = useState<CartItem[]>([]);
   const [deliveryInfo, setDeliveryInfo] = useState<DeliveryInfo | null>(null);
-  const [deliveryFee, setDeliveryFee] = useState(5);
+  const [deliveryFee, setDeliveryFee] = useState(8);
+  const [deliveryDistance, setDeliveryDistance] = useState<number | null>(null);
+  const [orderId, setOrderId] = useState<string | null>(null);
   const [discount, setDiscount] = useState(0);
   const [couponCode, setCouponCode] = useState<string | null>(null);
 
@@ -77,6 +83,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setItems([]);
     setDiscount(0);
     setCouponCode(null);
+    setOrderId(null);
+    setDeliveryDistance(null);
   }, []);
 
   const applyCoupon = useCallback(async (code: string) => {
@@ -110,13 +118,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   return (
     <CartContext.Provider value={{
-      items, deliveryInfo, deliveryFee, discount, couponCode,
+      items, deliveryInfo, deliveryFee, deliveryDistance, orderId, discount, couponCode,
       addItem, removeItem, updateQuantity, clearCart,
-      setDeliveryInfo, setDeliveryFee, applyCoupon, removeCoupon,
+      setDeliveryInfo, setDeliveryFee, setDeliveryDistance, setOrderId,
+      applyCoupon, removeCoupon,
       subtotal, total, itemCount,
     }}>
       {children}
     </CartContext.Provider>
   );
 };
-

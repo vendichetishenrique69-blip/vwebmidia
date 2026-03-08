@@ -46,10 +46,11 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 
 // Calcular taxa de entrega baseada na distância
 function calculateDeliveryFee(distanceKm: number): number {
-  const baseFee = 5.0;
-  const perKm = 2.0;
-  if (distanceKm <= 3) return baseFee;
-  return parseFloat((baseFee + (distanceKm - 3) * perKm).toFixed(2));
+  if (distanceKm <= 5) return 8;
+  if (distanceKm <= 10) return 12;
+  if (distanceKm <= 15) return 18;
+  if (distanceKm <= 25) return 25;
+  return -1; // fora da área
 }
 
 export const GooglePlacesAutocomplete = ({
@@ -128,8 +129,8 @@ export const GooglePlacesAutocomplete = ({
               longitude
             );
             
-            if (distance > 15) {
-              toast.error("Endereço fora da área de entrega (max 15km)");
+            if (distance > 25) {
+              toast.error("Endereço fora da área de entrega (max 25km)");
               setLocating(false);
               return;
             }
@@ -174,8 +175,8 @@ export const GooglePlacesAutocomplete = ({
     setLoading(true);
     debounceTimer.current = setTimeout(async () => {
       try {
-        // Buscar endereços próximos ao restaurante com viewbox (Garopaba, SC ~15km)
-        const vb = `${RESTAURANT_LOCATION.lng - 0.2},${RESTAURANT_LOCATION.lat + 0.2},${RESTAURANT_LOCATION.lng + 0.2},${RESTAURANT_LOCATION.lat - 0.2}`;
+        // Buscar endereços próximos ao restaurante com viewbox (Garopaba, SC ~25km)
+        const vb = `${RESTAURANT_LOCATION.lng - 0.3},${RESTAURANT_LOCATION.lat + 0.3},${RESTAURANT_LOCATION.lng + 0.3},${RESTAURANT_LOCATION.lat - 0.3}`;
         const response = await fetch(
           `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(input)}&countrycodes=br&addressdetails=1&limit=10&viewbox=${vb}&bounded=1`,
           {
@@ -242,8 +243,8 @@ export const GooglePlacesAutocomplete = ({
           suggestion.lon
         );
         
-        if (distance > 15) {
-          toast.error("Endereço fora da área de entrega (max 15km)");
+        if (distance > 25) {
+          toast.error("Endereço fora da área de entrega (max 25km)");
           return;
         }
         

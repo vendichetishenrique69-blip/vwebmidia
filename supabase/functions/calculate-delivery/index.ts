@@ -11,12 +11,11 @@ interface DeliveryInfo {
 }
 
 const calculateDeliveryFee = (distanceKm: number): number => {
-  const BASE_FEE = 5.0; // Taxa base
-  const PER_KM = 1.5;
-  const MAX_FEE = 15.0;
-
-  const fee = Math.min(BASE_FEE + distanceKm * PER_KM, MAX_FEE);
-  return Math.round(fee * 100) / 100;
+  if (distanceKm <= 5) return 8;
+  if (distanceKm <= 10) return 12;
+  if (distanceKm <= 15) return 18;
+  if (distanceKm <= 25) return 25;
+  return -1; // fora da área
 };
 
 const calculateEstimatedTime = (durationMinutes: number): string => {

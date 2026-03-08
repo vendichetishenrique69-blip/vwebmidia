@@ -80,8 +80,8 @@ export async function getDistanceFromAddress(address: string): Promise<DeliveryD
     const distanceKm = result.distance.value / 1000;
     const durationMinutes = Math.ceil(result.duration.value / 60);
 
-    // Validar se está dentro da área de entrega (máx 15km)
-    if (distanceKm > 15) {
+    // Validar se está dentro da área de entrega (máx 25km)
+    if (distanceKm > 25) {
       throw new Error('Endereço fora da área de entrega');
     }
 
@@ -137,15 +137,11 @@ export async function getAutocompleteAddress(input: string) {
 }
 
 export function calculateDeliveryFeeFromDistance(distanceKm: number): number {
-  // Fórmula customizável (substitua pela suas regras)
-  const baseFee = 5.0; // Taxa base
-  const perKm = 2.0; // Taxa por km
-
-  if (distanceKm <= 3) {
-    return baseFee;
-  }
-
-  return parseFloat((baseFee + (distanceKm - 3) * perKm).toFixed(2));
+  if (distanceKm <= 5) return 8;
+  if (distanceKm <= 10) return 12;
+  if (distanceKm <= 15) return 18;
+  if (distanceKm <= 25) return 25;
+  return -1; // fora da área de entrega
 }
 // Reverse Geocoding - Transformar coordenadas em endereço
 export async function getReverseGeocode(lat: number, lng: number) {
