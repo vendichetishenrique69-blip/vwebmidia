@@ -143,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithOAuth = useCallback(
     async (provider: 'google' | 'github'): Promise<void> => {
       try {
+        if (!supabase) { toast.error('Supabase não configurado'); return; }
         const { error } = await supabase.auth.signInWithOAuth({
           provider,
           options: {
