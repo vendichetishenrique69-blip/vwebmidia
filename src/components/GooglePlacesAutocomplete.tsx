@@ -243,8 +243,8 @@ export const GooglePlacesAutocomplete = ({
           suggestion.lon
         );
         
-        if (distance > 15) {
-          toast.error("Endereço fora da área de entrega (max 15km)");
+        if (distance > 25) {
+          toast.error("Endereço fora da área de entrega (max 25km)");
           return;
         }
         
