@@ -88,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUpWithEmail = useCallback(
     async (email: string, password: string, name: string): Promise<boolean> => {
       try {
+        if (!supabase) { toast.error('Supabase não configurado'); return false; }
         const { error } = await supabase.auth.signUp({
           email,
           password,
