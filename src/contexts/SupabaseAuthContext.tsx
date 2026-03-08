@@ -185,6 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUserProfile = useCallback(
     async (name: string, avatarUrl?: string): Promise<boolean> => {
       try {
+        if (!supabase) { toast.error('Supabase não configurado'); return false; }
         const { error } = await supabase.auth.updateUser({
           data: {
             full_name: name,
