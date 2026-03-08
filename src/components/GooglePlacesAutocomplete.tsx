@@ -175,8 +175,8 @@ export const GooglePlacesAutocomplete = ({
     setLoading(true);
     debounceTimer.current = setTimeout(async () => {
       try {
-        // Buscar endereços próximos ao restaurante com viewbox (Garopaba, SC ~15km)
-        const vb = `${RESTAURANT_LOCATION.lng - 0.2},${RESTAURANT_LOCATION.lat + 0.2},${RESTAURANT_LOCATION.lng + 0.2},${RESTAURANT_LOCATION.lat - 0.2}`;
+        // Buscar endereços próximos ao restaurante com viewbox (Garopaba, SC ~25km)
+        const vb = `${RESTAURANT_LOCATION.lng - 0.3},${RESTAURANT_LOCATION.lat + 0.3},${RESTAURANT_LOCATION.lng + 0.3},${RESTAURANT_LOCATION.lat - 0.3}`;
         const response = await fetch(
           `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(input)}&countrycodes=br&addressdetails=1&limit=10&viewbox=${vb}&bounded=1`,
           {

@@ -137,15 +137,11 @@ export async function getAutocompleteAddress(input: string) {
 }
 
 export function calculateDeliveryFeeFromDistance(distanceKm: number): number {
-  // Fórmula customizável (substitua pela suas regras)
-  const baseFee = 5.0; // Taxa base
-  const perKm = 2.0; // Taxa por km
-
-  if (distanceKm <= 3) {
-    return baseFee;
-  }
-
-  return parseFloat((baseFee + (distanceKm - 3) * perKm).toFixed(2));
+  if (distanceKm <= 5) return 8;
+  if (distanceKm <= 10) return 12;
+  if (distanceKm <= 15) return 18;
+  if (distanceKm <= 25) return 25;
+  return -1; // fora da área de entrega
 }
 // Reverse Geocoding - Transformar coordenadas em endereço
 export async function getReverseGeocode(lat: number, lng: number) {

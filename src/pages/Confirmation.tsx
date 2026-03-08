@@ -3,12 +3,20 @@ import { motion } from "framer-motion";
 import { Check, MessageCircle } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { useMemo } from "react";
+import { getEstimatedTime } from "@/utils/delivery";
 
 const Confirmation = () => {
   const navigate = useNavigate();
-  const { items, total, deliveryInfo, clearCart } = useCart();
+  const { items, total, deliveryInfo, deliveryDistance, orderId, clearCart } = useCart();
   const orderNumber = useMemo(() => Math.floor(1000 + Math.random() * 9000), []);
-  const orderId = useMemo(() => crypto.randomUUID(), []);
+  const trackingId = orderId || crypto.randomUUID();
+
+  const estimatedTime = useMemo(() => {
+    if (deliveryDistance && deliveryDistance > 0) {
+      return getEstimatedTime(deliveryDistance);
+    }
+    return "30–45 minutos";
+  }, [deliveryDistance]);
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-6 text-center">
@@ -43,11 +51,14 @@ const Confirmation = () => {
         </div>
 
         <div className="mt-4 rounded-lg border border-secondary/30 bg-secondary/5 p-3">
-          <p className="text-sm font-semibold text-secondary">⏱ Tempo estimado: 30–40 minutos</p>
+          <p className="text-sm font-semibold text-secondary">⏱ Tempo estimado: {estimatedTime}</p>
+          {deliveryDistance && (
+            <p className="text-xs text-muted-foreground mt-1">Distância: {deliveryDistance.toFixed(1)}km</p>
+          )}
         </div>
 
         <div className="mt-8 flex flex-col gap-3 w-full max-w-sm mx-auto">
-          <button onClick={() => navigate(`/rastreamento/${orderId}`)}
+          <button onClick={() => navigate(`/rastreamento/${trackingId}`)}
             className="w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground">
             Acompanhar pedido
           </button>

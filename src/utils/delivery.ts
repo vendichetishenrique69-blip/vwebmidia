@@ -13,8 +13,17 @@ export function calculateDistance(lat: number, lng: number): number {
 }
 
 export function getDeliveryFee(distanceKm: number): number {
-  if (distanceKm <= 3) return 5;
-  if (distanceKm <= 6) return 8;
+  if (distanceKm <= 5) return 8;
   if (distanceKm <= 10) return 12;
+  if (distanceKm <= 15) return 18;
+  if (distanceKm <= 25) return 25;
   return -1; // out of range
+}
+
+export function getEstimatedTime(distanceKm: number): string {
+  if (distanceKm <= 5) return "30–45 minutos";
+  if (distanceKm <= 10) return "40–55 minutos";
+  if (distanceKm <= 15) return "50–70 minutos";
+  if (distanceKm <= 25) return "60–90 minutos";
+  return "Fora da área de entrega";
 }

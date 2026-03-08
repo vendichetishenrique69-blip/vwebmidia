@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { ArrowLeft, CreditCard, Banknote, QrCode, Smartphone, MessageCircle } from "lucide-react";
+import { ArrowLeft, CreditCard, Banknote, QrCode, Smartphone, MessageCircle, Loader } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "@/contexts/CartContext";
 import { GooglePlacesAutocomplete } from "@/components/GooglePlacesAutocomplete";
 import { generateWhatsAppMessage, openWhatsApp } from "@/utils/whatsapp";
+import { createOrder } from "@/lib/apiClient";
 import { toast } from "sonner";
 
 const paymentMethods = [
@@ -24,20 +25,17 @@ const paymentLabels: Record<PaymentMethod, string> = {
 
 const Checkout = () => {
   const navigate = useNavigate();
-  const { items, subtotal, deliveryFee, discount, couponCode, total, setDeliveryInfo, setDeliveryFee } = useCart();
+  const { items, subtotal, deliveryFee, discount, couponCode, total, setDeliveryInfo, setDeliveryFee, setDeliveryDistance, setOrderId } = useCart();
   const [payment, setPayment] = useState<PaymentMethod>("pix");
   const [form, setForm] = useState({
     name: "", phone: "", street: "", number: "", neighborhood: "", complement: "",
   });
-  const [locating, setLocating] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [currentDeliveryFee, setCurrentDeliveryFee] = useState(deliveryFee);
 
   const update = (field: string, value: string) => setForm(prev => ({ ...prev, [field]: value }));
 
-  const handleAddressSelect = (address: string) => {
-    setLocating(true);
-    setLocating(false);
-  };
+  const handleAddressSelect = (_address: string) => {};
 
   const handleAddressComplete = (data: {
     street: string;
@@ -57,15 +55,16 @@ const Checkout = () => {
     }));
   };
 
-  const onDistanceCalculated = (distance: number, fee: number, duration: number) => {
+  const onDistanceCalculated = (distance: number, fee: number, _duration: number) => {
     setCurrentDeliveryFee(fee);
     setDeliveryFee(fee);
+    setDeliveryDistance(distance);
   };
 
   const finalTotal = subtotal - (subtotal * discount / 100) + currentDeliveryFee;
   const discountAmount = (subtotal * discount) / 100;
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!form.name || !form.phone || !form.street || !form.number || !form.neighborhood) {
       toast.error("Preencha todos os campos obrigatórios");
       return;
@@ -81,13 +80,49 @@ const Checkout = () => {
     };
 
     setDeliveryInfo(deliveryInfo);
+    setSubmitting(true);
 
+    // 1. Save order to backend
+    try {
+      const orderData = {
+        customer_name: form.name,
+        customer_phone: form.phone,
+        delivery_address: `${form.street}, ${form.number} - ${form.neighborhood}${form.complement ? ` (${form.complement})` : ''}`,
+        items: items.map(item => ({
+          product_id: item.product.id,
+          product_name: item.product.name,
+          quantity: item.quantity,
+          unit_price: item.unitPrice,
+          protein: item.selectedProtein?.name || null,
+          extras: item.selectedExtras.map(e => e.name),
+        })),
+        subtotal,
+        delivery_fee: currentDeliveryFee,
+        discount_percent: discount,
+        discount_amount: discountAmount,
+        total: finalTotal,
+        payment_method: paymentLabels[payment],
+        coupon_code: couponCode,
+        status: 'pending',
+      };
+
+      const order = await createOrder(orderData);
+      if (order?.id) {
+        setOrderId(order.id);
+      }
+    } catch (err) {
+      console.error('Erro ao salvar pedido no backend:', err);
+      // Continue even if backend fails — WhatsApp is the primary channel
+    }
+
+    // 2. Open WhatsApp
     let message = generateWhatsAppMessage(
       items, subtotal, currentDeliveryFee, discount, finalTotal, deliveryInfo, couponCode
     );
     message += `\n\n💳 *Pagamento:* ${paymentLabels[payment]}`;
 
     openWhatsApp(message);
+    setSubmitting(false);
     navigate("/confirmacao");
   };
 
@@ -190,9 +225,13 @@ const Checkout = () => {
 
         {/* WhatsApp Button */}
         <button onClick={handleSubmit}
-          className="w-full rounded-full bg-primary py-4 text-base font-semibold text-primary-foreground glow-cherry transition-all active:scale-[0.98] flex items-center justify-center gap-2">
-          <MessageCircle className="h-5 w-5" />
-          Pedir via WhatsApp
+          disabled={submitting}
+          className="w-full rounded-full bg-primary py-4 text-base font-semibold text-primary-foreground glow-cherry transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60">
+          {submitting ? (
+            <><Loader className="h-5 w-5 animate-spin" /> Enviando...</>
+          ) : (
+            <><MessageCircle className="h-5 w-5" /> Pedir via WhatsApp</>
+          )}
         </button>
       </div>
     </div>
